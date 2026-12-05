@@ -337,6 +337,7 @@ impl rustls_web_pki_client_cert_verifier_builder {
                     client_verifier_builder.roots,
                     provider,
                 ),
+                #[expect(deprecated, reason = "preserve the implicit-provider fallback")]
                 None => WebPkiClientVerifier::builder(client_verifier_builder.roots),
             };
 
@@ -618,6 +619,7 @@ impl ServerCertVerifierBuilder {
                     server_verifier_builder.roots,
                     provider,
                 ),
+                #[expect(deprecated, reason = "preserve the implicit-provider fallback")]
                 None => WebPkiServerVerifier::builder(server_verifier_builder.roots),
             };
 
