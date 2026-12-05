@@ -427,7 +427,7 @@ impl Deprecation {
             let Some((mat, _)) = captures.get() else {
                 break;
             };
-            for capture in mat.captures {
+            for capture in mat.captures() {
                 if query.capture_names()[capture.index as usize] == "content" {
                     return Ok(Self(node_text(capture.node, src)));
                 }
@@ -708,7 +708,7 @@ impl TypeAliasItem {
         let name = cursor
             .matches(&query, item, src)
             .next()
-            .map(|m| node_text(m.captures[0].node, src))
+            .map(|m| node_text(m.captures()[0].node, src))
             .unwrap();
 
         Self {
@@ -798,7 +798,7 @@ impl ExternItem {
         let name = cursor
             .matches(&query, decl_node, src)
             .next()
-            .map(|m| node_text(m.captures[0].node, src))
+            .map(|m| node_text(m.captures()[0].node, src))
             .unwrap();
 
         Ok(Self {
@@ -841,7 +841,7 @@ fn function_identifier(node: Node, src: &[u8]) -> String {
     let res = cursor
         .matches(&query, node, src)
         .next()
-        .map(|m| node_text(m.captures[0].node, src));
+        .map(|m| node_text(m.captures()[0].node, src));
 
     if res.is_none() {
         dbg!(&node.start_position().row);
