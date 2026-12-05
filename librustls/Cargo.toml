@@ -12,7 +12,7 @@ links = "rustls_ffi"
 rust-version = "1.85"
 
 [features]
-default = ["aws-lc-rs", "prefer-post-quantum"]
+default = ["aws-lc-rs"]
 # Enable this feature when building as Rust dependency. It inhibits the
 # default behavior of capturing the global logger, which only works when
 # built using the Makefile, which passes -C metadata=rustls-ffi to avoid
@@ -26,6 +26,7 @@ ring = ["rustls/ring", "webpki/ring"]
 aws-lc-rs = ["rustls/aws-lc-rs", "webpki/aws-lc-rs"]
 cert_compression = ["rustls/brotli", "rustls/zlib"]
 fips = ["rustls/fips", "webpki/aws-lc-rs-fips"]
+# Warning: the prefer-post-quantum feature no longer has any effect beyond enabling aws-lc-rs
 prefer-post-quantum = ["aws-lc-rs", "rustls/prefer-post-quantum"]
 
 [dependencies]
