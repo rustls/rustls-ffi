@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.15.8 (2026-12-05)
+
+This is a minor release updating `rustls` to benefit from improved cryptography defaults.
+
+### Changes
+
+The `prefer-post-quantum` cargo feature no longer has any effect. The `X25519MLKEM768` key 
+exchange is offered with all `aws-lc-rs` provider builds. Previously this feature was enabled
+by default, but easily lost with `default-features=false`. That feature remains for compatibility, 
+but now has no effect beyond enabling `aws-lc-rs`.
+
+### Deprecations
+
+The `*ring` cryptography provider does not offer post-quantum cryptography and is now deprecated.
+The `*rustls_ring_crypto_provider()` function is marked deprecated. Note that if you're using a
+build configuration that selects an implicit default cryptography provider through unambiguous
+crate features you will (unfortunately) not see a deprecation warning at build-time.
+
 ## 0.15.7 (2026-10-26)
 
 This is a minor release, fixing one security issue and improving API
