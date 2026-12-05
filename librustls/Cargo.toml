@@ -21,6 +21,7 @@ default = ["aws-lc-rs", "prefer-post-quantum"]
 no_log_capture = []
 read_buf = ["rustls/read_buf"]
 capi = []
+# Warning: the ring feature is deprecated. It has no support for post-quantum algorithms.
 ring = ["rustls/ring", "webpki/ring"]
 aws-lc-rs = ["rustls/aws-lc-rs", "webpki/aws-lc-rs"]
 cert_compression = ["rustls/brotli", "rustls/zlib"]
