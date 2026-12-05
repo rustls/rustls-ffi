@@ -242,6 +242,8 @@ pub extern "C" fn rustls_crypto_provider_builder_free(
 /// `rustls_crypto_provider_free`.
 #[no_mangle]
 #[cfg(feature = "ring")]
+#[allow(deprecated)]
+#[deprecated(since = "0.15.8", note = "no support for post-quantum algorithms")]
 pub extern "C" fn rustls_ring_crypto_provider() -> *const rustls_crypto_provider {
     ffi_panic_boundary! {
         Arc::into_raw(Arc::new(ring::default_provider())) as *const rustls_crypto_provider
@@ -617,6 +619,7 @@ fn provider_from_crate_features() -> Option<CryptoProvider> {
 
     // Provider default is unambiguously ring
     #[cfg(all(feature = "ring", not(feature = "aws-lc-rs")))]
+    #[allow(deprecated)]
     {
         return Some(ring::default_provider());
     }
