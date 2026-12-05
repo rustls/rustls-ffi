@@ -197,7 +197,7 @@ jobs:
       - name: Setup cmake build
         run: |
           cmake ${{ 
-            matrix.os != 'windows-latest' && '-DCMAKE_BUILD_TYPE=Release -DPREFER_POST_QUANTUM=on\' || '-DPREFER_POST_QUANTUM=on' 
+            matrix.os != 'windows-latest' && '-DCMAKE_BUILD_TYPE=Release\'
           }} ${{ 
             matrix.os == 'macos-latest' && '-DCMAKE_OSX_DEPLOYMENT_TARGET=14.5' || '' 
           }} -S librustls -B build
@@ -205,7 +205,7 @@ jobs:
         # NOTE: uses bash as the shell to allow for easy no-powershell tee/grep pipeline.
         shell: bash
         run: |
-          cmake --build build --target prefer-pq-test ${{ 
+          cmake --build build --target pq-test ${{ 
             matrix.os == 'windows-latest' && '--config Release' || '' 
           }} | tee pq-test.log
       - name: Verify PQ status

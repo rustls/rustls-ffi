@@ -110,11 +110,6 @@ and certificate signatures. These algorithms are not supported by the deprecated
 Post-quantum-secure key exchange using [X25519MLKEM768][] is offered by default
 at the highest priority.
 
-The `prefer-post-quantum` Cargo feature is enabled by default. Disabling it
-keeps `X25519MLKEM768` available, but at a lower negotiation priority. Note that
-this feature only controls key-exchange priority. It doesn't affect ML-DSA
-support.
-
 [X25519MLKEM768]: https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/
 
 ##### ML-DSA Certificate Signatures
