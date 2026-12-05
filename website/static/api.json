@@ -878,7 +878,7 @@
       "anchor": "rustls-ring-crypto-provider",
       "comment": "Return the [`rustls_crypto_provider`](#rustls-crypto-provider) backed by the `*ring*` cryptography library.\n\n The caller owns the returned [`rustls_crypto_provider`](#rustls-crypto-provider) and must free it using\n [`rustls_crypto_provider_free`](#rustls-crypto-provider-free).",
       "feature": "ring",
-      "deprecation": null,
+      "deprecation": "no support for post-quantum algorithms",
       "name": "rustls_ring_crypto_provider",
       "text": "```c\nconst struct rustls_crypto_provider *rustls_ring_crypto_provider(void);\n```"
     },
