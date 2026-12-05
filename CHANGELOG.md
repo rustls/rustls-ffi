@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.15.8 (2026-12-05)
+
+This release updates `rustls` to 0.23.49.
+
+### Changes
+
+The `prefer-post-quantum` Cargo feature remains enabled by default for compatibility. Its
+only effect is to enable `aws-lc-rs`. The `aws-lc-rs` provider now prefers `X25519MLKEM768`
+key exchange even when built without the `prefer-post-quantum` feature.
+
+With the default `aws-lc-rs` provider, TLS 1.3 clients now send initial key shares for
+`X25519MLKEM768` and P-384. TLS 1.3 servers now prioritize mutually supported
+post-quantum groups, followed by stronger classical groups.
+
+### Deprecations
+
+The `ring` cryptography provider is deprecated because it lacks post-quantum support.
+`rustls_ring_crypto_provider()` now produces a provider-specific deprecation warning.
+Builds that select `ring` through Cargo features alone do not receive that warning.
+
+The process-default provider APIs are deprecated. Construct the provider your application
+uses, retain its handle, and pass it to each operation that needs cryptography.
+
+| Deprecated API | Replacement |
+| --- | --- |
+| `rustls_client_config_builder_new()` | `rustls_client_config_builder_new_custom()` |
+| `rustls_server_config_builder_new()` | `rustls_server_config_builder_new_custom()` |
+| `rustls_web_pki_client_cert_verifier_builder_new()` | `rustls_web_pki_client_cert_verifier_builder_new_with_provider()` |
+| `rustls_web_pki_server_cert_verifier_builder_new()` | `rustls_web_pki_server_cert_verifier_builder_new_with_provider()` |
+| `rustls_crypto_provider_default()` | Construct and retain an explicit provider, e.g. with `rustls_aws_lc_rs_crypto_provider()` |
+| `rustls_crypto_provider_builder_build_as_default()` | `rustls_crypto_provider_builder_build()` |
+| `rustls_crypto_provider_builder_new_from_default()` | `rustls_crypto_provider_builder_new_with_base()` |
+| `rustls_default_crypto_provider_ciphersuites_len()` | `rustls_crypto_provider_ciphersuites_len()` |
+| `rustls_default_crypto_provider_ciphersuites_get()` | `rustls_crypto_provider_ciphersuites_get()` |
+| `rustls_default_crypto_provider_random()` | `rustls_crypto_provider_random()` |
+| `rustls_platform_server_cert_verifier()` | `rustls_platform_server_cert_verifier_try_with_provider()` |
+| `rustls_certified_key_build()` | `rustls_crypto_provider_load_key()` followed by `rustls_certified_key_build_with_signing_key()` |
+
 ## 0.15.7 (2026-10-26)
 
 This is a minor release, fixing one security issue and improving API
