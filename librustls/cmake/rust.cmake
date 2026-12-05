@@ -113,11 +113,11 @@ add_custom_command(
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
-add_custom_target(prefer-pq-test DEPENDS client)
+add_custom_target(pq-test DEPENDS client)
 
 if(WIN32 AND DYN_LINK)
     add_custom_command(
-        TARGET prefer-pq-test
+        TARGET pq-test
         PRE_BUILD
         COMMAND
             ${CMAKE_COMMAND} -E copy "${CMAKE_BINARY_DIR}/rust/bin/rustls.dll"
@@ -126,7 +126,7 @@ if(WIN32 AND DYN_LINK)
 endif()
 
 add_custom_command(
-    TARGET prefer-pq-test
+    TARGET pq-test
     POST_BUILD
     COMMAND
         ${CMAKE_COMMAND} -E env RUSTLS_PLATFORM_VERIFIER=1 $<TARGET_FILE:client>
