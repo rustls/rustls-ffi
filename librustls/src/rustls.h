@@ -2286,6 +2286,7 @@ void rustls_crypto_provider_builder_free(struct rustls_crypto_provider_builder *
  * The caller owns the returned `rustls_crypto_provider` and must free it using
  * `rustls_crypto_provider_free`.
  */
+DEPRECATED_FUNC("no support for post-quantum algorithms")
 const struct rustls_crypto_provider *rustls_ring_crypto_provider(void);
 #endif
 
