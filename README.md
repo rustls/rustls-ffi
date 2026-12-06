@@ -71,7 +71,8 @@ selection in your `cargo capi` commands.
 
 Both rustls and rustls-ffi support choosing a cryptography provider for
 implementing the cryptography required for TLS. By default, both will use
-[`aws-lc-rs`][], but [`*ring*`][] is available as an opt-in choice.
+[`aws-lc-rs`][]. [`*ring*`][] is available as a **deprecated** opt-in choice.
+Unlike `aws-lc-rs`, `*ring*` does not provide post-quantum cryptography.
 
 It is **not** presently supported to build with both cryptography providers
 activated.
@@ -81,7 +82,7 @@ Select the cryptography provider using `--no-default-features` and `--features`:
 ```bash
 cargo capi install                                       # aws-lc-rs default
 cargo capi install --features=aws-lc-rs                  # aws-lc-rs explicit
-cargo capi install --no-default-features --features=ring # ring
+cargo capi install --no-default-features --features=ring # ring (deprecated)
 cargo capi install --no-default-features                 # no built-in provider
 ```
 
@@ -101,18 +102,13 @@ platforms see the upstream documentation:
 #### Post-Quantum Support
 
 The `aws-lc-rs` cryptography provider supports post-quantum-secure key exchange
-and certificate signatures. These algorithms are not supported by the `ring`
-provider.
+and certificate signatures. These algorithms are not supported by the deprecated
+`ring` provider.
 
 ##### X25519MLKEM768 Key Exchange
 
 Post-quantum-secure key exchange using [X25519MLKEM768][] is offered by default
 at the highest priority.
-
-The `prefer-post-quantum` Cargo feature is enabled by default. Disabling it
-keeps `X25519MLKEM768` available, but at a lower negotiation priority. Note that
-this feature only controls key-exchange priority. It doesn't affect ML-DSA
-support.
 
 [X25519MLKEM768]: https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/
 

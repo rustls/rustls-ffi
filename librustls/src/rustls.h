@@ -9,7 +9,7 @@
 
 #define RUSTLS_VERSION_MAJOR 0
 #define RUSTLS_VERSION_MINOR 15
-#define RUSTLS_VERSION_PATCH 7
+#define RUSTLS_VERSION_PATCH 8
 
 /**
  * This gives each version part 8 bits, and leaves the 8 least significant bits
@@ -2286,6 +2286,7 @@ void rustls_crypto_provider_builder_free(struct rustls_crypto_provider_builder *
  * The caller owns the returned `rustls_crypto_provider` and must free it using
  * `rustls_crypto_provider_free`.
  */
+DEPRECATED_FUNC("no support for post-quantum algorithms")
 const struct rustls_crypto_provider *rustls_ring_crypto_provider(void);
 #endif
 
