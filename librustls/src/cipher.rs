@@ -67,6 +67,7 @@ pub extern "C" fn rustls_supported_ciphersuite_protocol_version(
 }
 
 #[cfg(all(test, any(feature = "ring", feature = "aws-lc-rs")))]
+#[expect(deprecated, reason = "exercise the process-default cipher suite APIs")]
 mod tests {
     use crate::crypto_provider::{
         rustls_default_crypto_provider_ciphersuites_get,

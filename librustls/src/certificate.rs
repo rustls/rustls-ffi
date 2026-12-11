@@ -112,6 +112,10 @@ impl rustls_certified_key {
     /// `rustls_server_config` in possession of the sole reference, so the
     /// `rustls_certified_key`'s memory will automatically be released when
     /// the `rustls_server_config` is freed.
+    #[deprecated(
+        since = "0.15.8",
+        note = "use `rustls_crypto_provider_load_key()` and `rustls_certified_key_build_with_signing_key()`"
+    )]
     #[no_mangle]
     pub extern "C" fn rustls_certified_key_build(
         cert_chain: *const u8,
@@ -277,8 +281,7 @@ impl rustls_certified_key {
         }
     }
 
-    /// Release the caller's reference to a `rustls_certified_key` previously returned from
-    /// `rustls_certified_key_build`.
+    /// Release the caller's reference to a `rustls_certified_key`.
     ///
     /// Other objects may still hold internal references to the atomically reference-counted
     /// Rust object. Regardless, the caller must not use `key` after this function returns.

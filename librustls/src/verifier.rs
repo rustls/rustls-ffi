@@ -105,6 +105,10 @@ impl rustls_web_pki_client_cert_verifier_builder {
     /// This does not take ownership of `store`. The builder retains its own
     /// reference, so the caller may free its root certificate store pointer after
     /// this function returns.
+    #[deprecated(
+        since = "0.15.8",
+        note = "use `rustls_web_pki_client_cert_verifier_builder_new_with_provider()`"
+    )]
     #[no_mangle]
     pub extern "C" fn rustls_web_pki_client_cert_verifier_builder_new(
         store: *const rustls_root_cert_store,
@@ -372,8 +376,7 @@ impl rustls_web_pki_client_cert_verifier_builder {
         }
     }
 
-    /// Free a `rustls_web_pki_client_cert_verifier_builder` previously returned from
-    /// `rustls_web_pki_client_cert_verifier_builder_new`.
+    /// Free a `rustls_web_pki_client_cert_verifier_builder`.
     ///
     /// Calling with NULL is fine. Must not be called twice with the same value.
     #[no_mangle]
@@ -437,6 +440,10 @@ impl ServerCertVerifierBuilder {
     /// This does not take ownership of `store`. The builder retains its own
     /// reference, so the caller may free its root certificate store pointer after
     /// this function returns.
+    #[deprecated(
+        since = "0.15.8",
+        note = "use `rustls_web_pki_server_cert_verifier_builder_new_with_provider()`"
+    )]
     #[no_mangle]
     pub extern "C" fn rustls_web_pki_server_cert_verifier_builder_new(
         store: *const rustls_root_cert_store,
@@ -650,8 +657,7 @@ impl ServerCertVerifierBuilder {
         }
     }
 
-    /// Free a `rustls_web_pki_server_cert_verifier_builder` previously returned from
-    /// `rustls_web_pki_server_cert_verifier_builder_new`.
+    /// Free a `rustls_web_pki_server_cert_verifier_builder`.
     ///
     /// Calling with NULL is fine. Must not be called twice with the same value.
     #[no_mangle]
@@ -691,6 +697,10 @@ impl rustls_server_cert_verifier {
     /// On error, `verifier_out` is unchanged.
     ///
     /// [`rustls-platform-verifier`]: https://github.com/rustls/rustls-platform-verifier
+    #[deprecated(
+        since = "0.15.8",
+        note = "use `rustls_platform_server_cert_verifier_try_with_provider()`"
+    )]
     #[no_mangle]
     pub extern "C" fn rustls_platform_server_cert_verifier(
         verifier_out: *mut *mut rustls_server_cert_verifier,
@@ -722,7 +732,7 @@ impl rustls_server_cert_verifier {
     ///
     /// [`rustls-platform-verifier`]: https://github.com/rustls/rustls-platform-verifier
     // TODO: remove this function in the next breaking release
-    #[deprecated(note = "prefer to use rustls_platform_server_cert_verifier_try_with_provider")]
+    #[deprecated(note = "prefer to use `rustls_platform_server_cert_verifier_try_with_provider()`")]
     #[no_mangle]
     pub extern "C" fn rustls_platform_server_cert_verifier_with_provider(
         provider: *const rustls_crypto_provider,

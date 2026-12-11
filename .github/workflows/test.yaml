@@ -441,8 +441,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Clang tidy
-        run: clang-tidy librustls/tests/*.c -- -I librustls/src/
+      - name: Clang tidy (aws-lc-rs)
+        run: clang-tidy librustls/tests/*.c -- -DDEFINE_AWS_LC_RS -I librustls/src/
+
+      - name: Clang tidy (ring)
+        run: clang-tidy librustls/tests/*.c -- -DDEFINE_RING -I librustls/src/
 
   miri:
     name: Miri
