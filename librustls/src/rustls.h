@@ -1233,6 +1233,7 @@ rustls_result rustls_certificate_get_der(const struct rustls_certificate *cert,
  * `rustls_certified_key`'s memory will automatically be released when
  * the `rustls_server_config` is freed.
  */
+DEPRECATED_FUNC("use `rustls_crypto_provider_load_key()` and `rustls_certified_key_build_with_signing_key()`")
 rustls_result rustls_certified_key_build(const uint8_t *cert_chain,
                                          size_t cert_chain_len,
                                          const uint8_t *private_key,
@@ -1318,8 +1319,7 @@ rustls_result rustls_certified_key_clone_with_ocsp(const struct rustls_certified
 rustls_result rustls_certified_key_keys_match(const struct rustls_certified_key *key);
 
 /**
- * Release the caller's reference to a `rustls_certified_key` previously returned from
- * `rustls_certified_key_build`.
+ * Release the caller's reference to a `rustls_certified_key`.
  *
  * Other objects may still hold internal references to the atomically reference-counted
  * Rust object. Regardless, the caller must not use `key` after this function returns.
@@ -1443,6 +1443,7 @@ enum rustls_tls_version rustls_supported_ciphersuite_protocol_version(const stru
  * `rustls_client_config_builder_set_server_verifier` or
  * `rustls_client_config_builder_dangerous_set_certificate_verifier`.
  */
+DEPRECATED_FUNC("use `rustls_client_config_builder_new_custom()` with an explicit crypto provider")
 struct rustls_client_config_builder *rustls_client_config_builder_new(void);
 
 /**
@@ -1524,12 +1525,12 @@ rustls_result rustls_client_config_builder_dangerous_set_certificate_verifier(st
  * 2. Add roots with `rustls_root_cert_store_builder_add_pem` or
  *    `rustls_root_cert_store_builder_load_roots_from_file`, then call
  *    `rustls_root_cert_store_builder_build`.
- * 3. Pass the resulting store to
- *    `rustls_web_pki_server_cert_verifier_builder_new`, then call
+ * 3. Pass the crypto provider and store to
+ *    `rustls_web_pki_server_cert_verifier_builder_new_with_provider`, then call
  *    `rustls_web_pki_server_cert_verifier_builder_build`.
  * 4. Pass the resulting verifier to this function.
  *
- * Alternatively, `rustls_platform_server_cert_verifier` creates a verifier
+ * Alternatively, `rustls_platform_server_cert_verifier_try_with_provider` creates a verifier
  * using the platform's certificate facilities and trust store.
  *
  * This function increases the reference count of `verifier` and does not
@@ -2178,30 +2179,15 @@ void rustls_connection_free(struct rustls_connection *conn);
  *
  * When this function returns `RUSTLS_RESULT_OK`, a pointer to the
  * `rustls_crypto_provider_builder` is written to `builder_out`. It returns
- * `RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER` if no default provider has been registered.
+ * `RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER` if no provider has been registered and
+ * the crate features do not select a single built-in provider.
  *
  * The caller owns the returned `rustls_crypto_provider_builder` and must free it using
  * `rustls_crypto_provider_builder_free`.
  *
  * On error, `builder_out` is unchanged.
- *
- * This function is typically used for customizing the default crypto provider for specific
- * connections. For example, a typical workflow might be to:
- *
- * * Either:
- *   * Use the default `aws-lc-rs` or `*ring*` provider that rustls-ffi is built with based on
- *     the `CRYPTO_PROVIDER` build variable.
- *   * Call `rustls_crypto_provider_builder_new_with_base` with the desired provider, and
- *     then install it as the process default with
- *     `rustls_crypto_provider_builder_build_as_default`.
- * * Afterward, as required for customization:
- *   * Use `rustls_crypto_provider_builder_new_from_default` to get a builder backed by the
- *     default crypto provider.
- *   * Use `rustls_crypto_provider_builder_set_cipher_suites` to customize the supported
- *     ciphersuites.
- *   * Use `rustls_crypto_provider_builder_build` to build a customized provider.
- *   * Provide that customized provider to client or server configuration builders.
  */
+DEPRECATED_FUNC("use `rustls_crypto_provider_builder_new_with_base()`")
 rustls_result rustls_crypto_provider_builder_new_from_default(struct rustls_crypto_provider_builder **builder_out);
 
 /**
@@ -2214,21 +2200,9 @@ rustls_result rustls_crypto_provider_builder_new_from_default(struct rustls_cryp
  * This function does not take ownership of `base`. The builder retains its own
  * reference.
  *
- * This function can be used for setting the default process wide crypto provider,
- * or for constructing a custom crypto provider for a specific connection. A typical
- * workflow could be to:
- *
- * * Call `rustls_crypto_provider_builder_new_with_base` with a custom provider
- * * Install the custom provider as the process-wide default with
- *   `rustls_crypto_provider_builder_build_as_default`.
- *
- * Or, for per-connection customization:
- *
- * * Call `rustls_crypto_provider_builder_new_with_base` with a custom provider
- * * Use `rustls_crypto_provider_builder_set_cipher_suites` to customize the supported
- *   ciphersuites.
- * * Use `rustls_crypto_provider_builder_build` to build a customized provider.
- * * Provide that customized provider to client or server configuration builders.
+ * Customize the cipher suites with `rustls_crypto_provider_builder_set_cipher_suites`,
+ * then call `rustls_crypto_provider_builder_build` and pass the resulting provider
+ * to the config and verifier builders.
  */
 struct rustls_crypto_provider_builder *rustls_crypto_provider_builder_new_with_base(const struct rustls_crypto_provider *base);
 
@@ -2269,6 +2243,7 @@ rustls_result rustls_crypto_provider_builder_build(struct rustls_crypto_provider
  * for further calls, except to `rustls_crypto_provider_builder_free`. The caller must
  * still free the builder after a successful build.
  */
+DEPRECATED_FUNC("use `rustls_crypto_provider_builder_build()` and pass the provider explicitly")
 rustls_result rustls_crypto_provider_builder_build_as_default(struct rustls_crypto_provider_builder *builder);
 
 /**
@@ -2326,6 +2301,7 @@ const struct rustls_crypto_provider *rustls_default_fips_provider(void);
  * The caller owns the returned `rustls_crypto_provider` and must free it with
  * `rustls_crypto_provider_free`.
  */
+DEPRECATED_FUNC("construct a crypto provider and pass it explicitly")
 const struct rustls_crypto_provider *rustls_crypto_provider_default(void);
 
 /**
@@ -2409,6 +2385,7 @@ void rustls_crypto_provider_free(const struct rustls_crypto_provider *provider);
  *
  * This function will return 0 if no process-wide default `rustls_crypto_provider` is available.
  */
+DEPRECATED_FUNC("use `rustls_crypto_provider_ciphersuites_len()`")
 size_t rustls_default_crypto_provider_ciphersuites_len(void);
 
 /**
@@ -2421,6 +2398,7 @@ size_t rustls_default_crypto_provider_ciphersuites_len(void);
  * default provider lives for as long as the process. The returned pointer is borrowed and must
  * not be freed.
  */
+DEPRECATED_FUNC("use `rustls_crypto_provider_ciphersuites_get()`")
 const struct rustls_supported_ciphersuite *rustls_default_crypto_provider_ciphersuites_get(size_t index);
 
 /**
@@ -2433,7 +2411,9 @@ const struct rustls_supported_ciphersuite *rustls_default_crypto_provider_cipher
  * Returns `RUSTLS_RESULT_OK` on success, and one of `RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER`
  * or `RUSTLS_RESULT_GET_RANDOM_FAILED` on failure.
  */
-rustls_result rustls_default_crypto_provider_random(uint8_t *buff, size_t len);
+DEPRECATED_FUNC("use `rustls_crypto_provider_random()`")
+rustls_result rustls_default_crypto_provider_random(uint8_t *buff,
+                                                    size_t len);
 
 /**
  * Frees the `rustls_signing_key`. This is safe to call with a `NULL` argument, but
@@ -2535,6 +2515,7 @@ struct rustls_str rustls_slice_str_get(const struct rustls_slice_str *input, siz
  * This uses the process default provider's values for the cipher suites and key exchange
  * groups, as well as safe defaults for protocol versions.
  */
+DEPRECATED_FUNC("use `rustls_server_config_builder_new_custom()` with an explicit crypto provider")
 struct rustls_server_config_builder *rustls_server_config_builder_new(void);
 
 /**
@@ -2581,8 +2562,8 @@ rustls_result rustls_server_config_builder_new_custom(const struct rustls_crypto
  * 2. Add roots with `rustls_root_cert_store_builder_add_pem` or
  *    `rustls_root_cert_store_builder_load_roots_from_file`, then call
  *    `rustls_root_cert_store_builder_build`.
- * 3. Pass the resulting store to
- *    `rustls_web_pki_client_cert_verifier_builder_new`, then call
+ * 3. Pass the crypto provider and store to
+ *    `rustls_web_pki_client_cert_verifier_builder_new_with_provider`, then call
  *    `rustls_web_pki_client_cert_verifier_builder_build`.
  * 4. Pass the resulting verifier to this function.
  *
@@ -2713,8 +2694,8 @@ rustls_result rustls_server_config_builder_set_alpn_protocols(struct rustls_serv
  * Servers that want to support both ECDSA and RSA certificates will want
  * the ECDSA certificate to go first in the list.
  *
- * In the usual case, first call `rustls_certified_key_build` with the PEM
- * certificate chain and private key, then pass the resulting
+ * Load the private key with `rustls_crypto_provider_load_key` and build a certified
+ * key with `rustls_certified_key_build_with_signing_key`. Pass the resulting
  * `rustls_certified_key` pointer to this function. The builder and built
  * configuration keep a reference to each certified key, so the caller may
  * call `rustls_certified_key_free()` after this function returns. The same
@@ -2901,6 +2882,7 @@ void rustls_client_cert_verifier_free(struct rustls_client_cert_verifier *verifi
  * reference, so the caller may free its root certificate store pointer after
  * this function returns.
  */
+DEPRECATED_FUNC("use `rustls_web_pki_client_cert_verifier_builder_new_with_provider()`")
 struct rustls_web_pki_client_cert_verifier_builder *rustls_web_pki_client_cert_verifier_builder_new(const struct rustls_root_cert_store *store);
 
 /**
@@ -3008,8 +2990,7 @@ rustls_result rustls_web_pki_client_cert_verifier_builder_build(struct rustls_we
                                                                 struct rustls_client_cert_verifier **verifier_out);
 
 /**
- * Free a `rustls_web_pki_client_cert_verifier_builder` previously returned from
- * `rustls_web_pki_client_cert_verifier_builder_new`.
+ * Free a `rustls_web_pki_client_cert_verifier_builder`.
  *
  * Calling with NULL is fine. Must not be called twice with the same value.
  */
@@ -3039,6 +3020,7 @@ void rustls_web_pki_client_cert_verifier_builder_free(struct rustls_web_pki_clie
  * reference, so the caller may free its root certificate store pointer after
  * this function returns.
  */
+DEPRECATED_FUNC("use `rustls_web_pki_server_cert_verifier_builder_new_with_provider()`")
 struct rustls_web_pki_server_cert_verifier_builder *rustls_web_pki_server_cert_verifier_builder_new(const struct rustls_root_cert_store *store);
 
 /**
@@ -3122,8 +3104,7 @@ rustls_result rustls_web_pki_server_cert_verifier_builder_build(struct rustls_we
                                                                 struct rustls_server_cert_verifier **verifier_out);
 
 /**
- * Free a `rustls_web_pki_server_cert_verifier_builder` previously returned from
- * `rustls_web_pki_server_cert_verifier_builder_new`.
+ * Free a `rustls_web_pki_server_cert_verifier_builder`.
  *
  * Calling with NULL is fine. Must not be called twice with the same value.
  */
@@ -3141,6 +3122,7 @@ void rustls_web_pki_server_cert_verifier_builder_free(struct rustls_web_pki_serv
  *
  * [`rustls-platform-verifier`]: https://github.com/rustls/rustls-platform-verifier
  */
+DEPRECATED_FUNC("use `rustls_platform_server_cert_verifier_try_with_provider()`")
 rustls_result rustls_platform_server_cert_verifier(struct rustls_server_cert_verifier **verifier_out);
 
 /**
@@ -3156,7 +3138,7 @@ rustls_result rustls_platform_server_cert_verifier(struct rustls_server_cert_ver
  *
  * [`rustls-platform-verifier`]: https://github.com/rustls/rustls-platform-verifier
  */
-DEPRECATED_FUNC("prefer to use rustls_platform_server_cert_verifier_try_with_provider")
+DEPRECATED_FUNC("prefer to use `rustls_platform_server_cert_verifier_try_with_provider()`")
 struct rustls_server_cert_verifier *rustls_platform_server_cert_verifier_with_provider(const struct rustls_crypto_provider *provider);
 
 /**

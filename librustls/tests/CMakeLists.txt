@@ -15,7 +15,7 @@ if(UNIX) # Handled separately from link options to allow Apple/Unix to share the
     add_compile_options(-Werror -Wall -Wextra -Wpedantic)
 endif()
 
-if(CRYPTO_PROVIDER STREQUAL "aws_lc_rs")
+if(CRYPTO_PROVIDER STREQUAL "aws-lc-rs")
     add_compile_definitions(DEFINE_AWS_LC_RS)
 elseif(CRYPTO_PROVIDER STREQUAL "ring")
     add_compile_definitions(DEFINE_RING)

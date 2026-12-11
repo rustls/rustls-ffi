@@ -20,7 +20,7 @@
 
         {% if item.deprecation %}
         <div class="deprecation-box">
-            <span><strong>⚠️ Deprecated:</strong> {{ item.deprecation }}</span>
+            <span><strong>⚠️ Deprecated:</strong> {{ item.deprecation | markdown(inline=true) | safe }}</span>
         </div>
         {% endif %}
 

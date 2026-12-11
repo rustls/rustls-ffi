@@ -283,7 +283,8 @@ read_file(const char *filename, char *buf, const size_t buflen, size_t *n)
 }
 
 const rustls_certified_key *
-load_cert_and_key(const char *certfile, const char *keyfile)
+load_cert_and_key(const rustls_crypto_provider *provider, const char *certfile,
+                  const char *keyfile)
 {
   char certbuf[10000];
   size_t certbuf_len;
@@ -301,11 +302,15 @@ load_cert_and_key(const char *certfile, const char *keyfile)
   }
 
   const rustls_certified_key *certified_key;
-  rustls_result rr = rustls_certified_key_build((uint8_t *)certbuf,
-                                                certbuf_len,
-                                                (uint8_t *)keybuf,
-                                                keybuf_len,
-                                                &certified_key);
+  rustls_signing_key *key;
+  rustls_result rr = rustls_crypto_provider_load_key(
+    provider, (uint8_t *)keybuf, keybuf_len, &key);
+  if(rr != RUSTLS_RESULT_OK) {
+    print_error("loading private key", rr);
+    return NULL;
+  }
+  rr = rustls_certified_key_build_with_signing_key(
+    (uint8_t *)certbuf, certbuf_len, key, &certified_key);
   if(rr != RUSTLS_RESULT_OK) {
     print_error("parsing certificate and key", rr);
     return NULL;
@@ -324,60 +329,81 @@ load_cert_and_key(const char *certfile, const char *keyfile)
   return certified_key;
 }
 
-const rustls_crypto_provider *
-default_provider_with_custom_ciphersuite(const char *custom_ciphersuite_name)
+static const rustls_supported_ciphersuite *
+find_ciphersuite(const rustls_crypto_provider *provider, const char *name)
 {
-  const rustls_supported_ciphersuite *custom_ciphersuite = NULL;
-  rustls_crypto_provider_builder *provider_builder = NULL;
-  const rustls_crypto_provider *custom_provider = NULL;
-
   const size_t num_supported =
-    rustls_default_crypto_provider_ciphersuites_len();
+    rustls_crypto_provider_ciphersuites_len(provider);
   for(size_t i = 0; i < num_supported; i++) {
     const rustls_supported_ciphersuite *suite =
-      rustls_default_crypto_provider_ciphersuites_get(i);
+      rustls_crypto_provider_ciphersuites_get(provider, i);
     if(suite == NULL) {
       LOG("failed to get ciphersuite %zu", i);
-      goto cleanup;
+      return NULL;
     }
 
     const rustls_str suite_name = rustls_supported_ciphersuite_get_name(suite);
-    if(strncmp(suite_name.data, custom_ciphersuite_name, suite_name.len) ==
-       0) {
-      custom_ciphersuite = suite;
-      break;
+    if(strncmp(suite_name.data, name, suite_name.len) == 0) {
+      return suite;
     }
   }
+  return NULL;
+}
 
-  if(custom_ciphersuite == NULL) {
+const rustls_crypto_provider *
+new_crypto_provider(const char *custom_ciphersuite_name)
+{
+  rustls_crypto_provider_builder *builder = NULL;
+  const rustls_crypto_provider *provider = NULL;
+#if defined(DEFINE_RING)
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#endif
+  const rustls_crypto_provider *base = rustls_ring_crypto_provider();
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#elif defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
+#else
+  const rustls_crypto_provider *base = rustls_aws_lc_rs_crypto_provider();
+#endif
+  if(base == NULL || custom_ciphersuite_name == NULL) {
+    return base;
+  }
+
+  const rustls_supported_ciphersuite *suite =
+    find_ciphersuite(base, custom_ciphersuite_name);
+  if(suite == NULL) {
     LOG("failed to select custom ciphersuite: %s", custom_ciphersuite_name);
     goto cleanup;
   }
-
-  rustls_result rr =
-    rustls_crypto_provider_builder_new_from_default(&provider_builder);
-  if(rr != RUSTLS_RESULT_OK) {
-    print_error("failed to create provider builder", rr);
+  builder = rustls_crypto_provider_builder_new_with_base(base);
+  if(builder == NULL) {
+    LOG_SIMPLE("failed to create provider builder");
     goto cleanup;
   }
-
-  rr = rustls_crypto_provider_builder_set_cipher_suites(
-    provider_builder, &custom_ciphersuite, 1);
+  rustls_result rr =
+    rustls_crypto_provider_builder_set_cipher_suites(builder, &suite, 1);
   if(rr != RUSTLS_RESULT_OK) {
     print_error("failed to set custom ciphersuite", rr);
     goto cleanup;
   }
+  LOG("customized to use ciphersuite: %s", custom_ciphersuite_name);
 
-  rr =
-    rustls_crypto_provider_builder_build(provider_builder, &custom_provider);
+  rr = rustls_crypto_provider_builder_build(builder, &provider);
   if(rr != RUSTLS_RESULT_OK) {
-    print_error("failed to build custom provider", rr);
-    goto cleanup;
+    print_error("failed to build crypto provider", rr);
   }
 
 cleanup:
-  rustls_crypto_provider_builder_free(provider_builder);
-  return custom_provider;
+  rustls_crypto_provider_builder_free(builder);
+  rustls_crypto_provider_free(base);
+  return provider;
 }
 
 // hex encode the given data buffer, returning a new NULL terminated buffer

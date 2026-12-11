@@ -64,29 +64,17 @@ impl CryptoProviderBuilder {
 ///
 /// When this function returns `RUSTLS_RESULT_OK`, a pointer to the
 /// `rustls_crypto_provider_builder` is written to `builder_out`. It returns
-/// `RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER` if no default provider has been registered.
+/// `RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER` if no provider has been registered and
+/// the crate features do not select a single built-in provider.
 ///
 /// The caller owns the returned `rustls_crypto_provider_builder` and must free it using
 /// `rustls_crypto_provider_builder_free`.
 ///
 /// On error, `builder_out` is unchanged.
-///
-/// This function is typically used for customizing the default crypto provider for specific
-/// connections. For example, a typical workflow might be to:
-///
-/// * Either:
-///   * Use the default `aws-lc-rs` or `*ring*` provider that rustls-ffi is built with based on
-///     the `CRYPTO_PROVIDER` build variable.
-///   * Call `rustls_crypto_provider_builder_new_with_base` with the desired provider, and
-///     then install it as the process default with
-///     `rustls_crypto_provider_builder_build_as_default`.
-/// * Afterward, as required for customization:
-///   * Use `rustls_crypto_provider_builder_new_from_default` to get a builder backed by the
-///     default crypto provider.
-///   * Use `rustls_crypto_provider_builder_set_cipher_suites` to customize the supported
-///     ciphersuites.
-///   * Use `rustls_crypto_provider_builder_build` to build a customized provider.
-///   * Provide that customized provider to client or server configuration builders.
+#[deprecated(
+    since = "0.15.8",
+    note = "use `rustls_crypto_provider_builder_new_with_base()`"
+)]
 #[no_mangle]
 pub extern "C" fn rustls_crypto_provider_builder_new_from_default(
     builder_out: *mut *mut rustls_crypto_provider_builder,
@@ -120,21 +108,9 @@ pub extern "C" fn rustls_crypto_provider_builder_new_from_default(
 /// This function does not take ownership of `base`. The builder retains its own
 /// reference.
 ///
-/// This function can be used for setting the default process wide crypto provider,
-/// or for constructing a custom crypto provider for a specific connection. A typical
-/// workflow could be to:
-///
-/// * Call `rustls_crypto_provider_builder_new_with_base` with a custom provider
-/// * Install the custom provider as the process-wide default with
-///   `rustls_crypto_provider_builder_build_as_default`.
-///
-/// Or, for per-connection customization:
-///
-/// * Call `rustls_crypto_provider_builder_new_with_base` with a custom provider
-/// * Use `rustls_crypto_provider_builder_set_cipher_suites` to customize the supported
-///   ciphersuites.
-/// * Use `rustls_crypto_provider_builder_build` to build a customized provider.
-/// * Provide that customized provider to client or server configuration builders.
+/// Customize the cipher suites with `rustls_crypto_provider_builder_set_cipher_suites`,
+/// then call `rustls_crypto_provider_builder_build` and pass the resulting provider
+/// to the config and verifier builders.
 #[no_mangle]
 pub extern "C" fn rustls_crypto_provider_builder_new_with_base(
     base: *const rustls_crypto_provider,
@@ -212,6 +188,10 @@ pub extern "C" fn rustls_crypto_provider_builder_build(
 /// The `rustls_crypto_provider_builder` builder is consumed and should not be used
 /// for further calls, except to `rustls_crypto_provider_builder_free`. The caller must
 /// still free the builder after a successful build.
+#[deprecated(
+    since = "0.15.8",
+    note = "use `rustls_crypto_provider_builder_build()` and pass the provider explicitly"
+)]
 #[no_mangle]
 pub extern "C" fn rustls_crypto_provider_builder_build_as_default(
     builder: *mut rustls_crypto_provider_builder,
@@ -289,6 +269,10 @@ pub extern "C" fn rustls_default_fips_provider() -> *const rustls_crypto_provide
 ///
 /// The caller owns the returned `rustls_crypto_provider` and must free it with
 /// `rustls_crypto_provider_free`.
+#[deprecated(
+    since = "0.15.8",
+    note = "construct a crypto provider and pass it explicitly"
+)]
 #[no_mangle]
 pub extern "C" fn rustls_crypto_provider_default() -> *const rustls_crypto_provider {
     ffi_panic_boundary! {
@@ -439,6 +423,10 @@ pub extern "C" fn rustls_crypto_provider_free(provider: *const rustls_crypto_pro
 /// to the returned length (exclusive).
 ///
 /// This function will return 0 if no process-wide default `rustls_crypto_provider` is available.
+#[deprecated(
+    since = "0.15.8",
+    note = "use `rustls_crypto_provider_ciphersuites_len()`"
+)]
 #[no_mangle]
 pub extern "C" fn rustls_default_crypto_provider_ciphersuites_len() -> usize {
     ffi_panic_boundary! {
@@ -457,6 +445,10 @@ pub extern "C" fn rustls_default_crypto_provider_ciphersuites_len() -> usize {
 /// The lifetime of the returned `rustls_supported_ciphersuite` is static, as the process-wide
 /// default provider lives for as long as the process. The returned pointer is borrowed and must
 /// not be freed.
+#[deprecated(
+    since = "0.15.8",
+    note = "use `rustls_crypto_provider_ciphersuites_get()`"
+)]
 #[no_mangle]
 pub extern "C" fn rustls_default_crypto_provider_ciphersuites_get(
     index: usize,
@@ -481,6 +473,7 @@ pub extern "C" fn rustls_default_crypto_provider_ciphersuites_get(
 ///
 /// Returns `RUSTLS_RESULT_OK` on success, and one of `RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER`
 /// or `RUSTLS_RESULT_GET_RANDOM_FAILED` on failure.
+#[deprecated(since = "0.15.8", note = "use `rustls_crypto_provider_random()`")]
 #[no_mangle]
 pub extern "C" fn rustls_default_crypto_provider_random(
     buff: *mut u8,
@@ -641,8 +634,7 @@ mod tests {
     /// Simple smoketest of CSRNG fill with specific provider.
     #[test]
     fn random_data() {
-        let provider = rustls_crypto_provider_default();
-        assert!(!provider.is_null());
+        let provider = crate::ffi::to_arc_const_ptr(provider_from_crate_features().unwrap());
 
         // NULL buffer should return an error.
         let result = rustls_crypto_provider_random(provider, ptr::null_mut(), 1337);
@@ -659,10 +651,12 @@ mod tests {
         let result = rustls_crypto_provider_random(provider, buff.as_mut_ptr(), buff.len());
         assert_eq!(result, rustls_result::Ok);
         assert_ne!(buff, vec![0; 32]);
+        rustls_crypto_provider_free(provider);
     }
 
     /// Simple smoketest of CSRNG fill with default provider.
     #[test]
+    #[expect(deprecated, reason = "exercise the process-default provider API")]
     fn default_random_data() {
         // NULL buffer should return an error.
         let result = rustls_default_crypto_provider_random(ptr::null_mut(), 1337);
@@ -679,9 +673,7 @@ mod tests {
     #[test]
     #[cfg(feature = "aws-lc-rs")]
     fn test_hpke_aws_lc_rs() {
-        let provider = rustls_crypto_provider_default();
-        assert!(!provider.is_null());
-        let provider = try_clone_arc!(provider);
+        let provider = aws_lc_rs::default_provider();
 
         let hpke = rustls_supported_hpke();
         assert!(!hpke.is_null());

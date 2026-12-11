@@ -350,7 +350,7 @@
       "anchor": "rustls-certified-key-build",
       "comment": "Build a [`rustls_certified_key`](#rustls-certified-key) from a certificate chain and a private key\n and the default process-wide crypto provider.\n\n `cert_chain` must point to a buffer of `cert_chain_len` bytes, containing\n a series of PEM-encoded certificates, with the end-entity (leaf)\n certificate first.\n\n `private_key` must point to a buffer of `private_key_len` bytes, containing\n a PEM-encoded private key in either PKCS#1, PKCS#8, or SEC1 format when\n using `aws-lc-rs` as the crypto provider. Supported formats may vary by\n provider.\n\n On success, this writes a pointer to the newly created\n [`rustls_certified_key`](#rustls-certified-key) in `certified_key_out`. That pointer must later\n be freed with [`rustls_certified_key_free`](#rustls-certified-key-free) to avoid memory leaks. Note that\n internally, this is an atomically reference-counted pointer, so even after\n the original caller has called [`rustls_certified_key_free`](#rustls-certified-key-free), other objects\n may retain a pointer to the object. The memory will be freed when all\n references are gone.\n\n This function does not take ownership of any of its input pointers. It\n parses the pointed-to data and makes a copy of the result. You may\n free the `cert_chain` and `private_key` buffers after calling it.\n\n `certified_key_out` is unchanged if the function returns an error.\n\n Typically, you will build a [`rustls_certified_key`](#rustls-certified-key), use it to create a\n [`rustls_server_config`](#rustls-server-config) (which increments the reference count), and then\n immediately call [`rustls_certified_key_free`](#rustls-certified-key-free). That leaves the\n [`rustls_server_config`](#rustls-server-config) in possession of the sole reference, so the\n [`rustls_certified_key`](#rustls-certified-key)'s memory will automatically be released when\n the [`rustls_server_config`](#rustls-server-config) is freed.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_crypto_provider_load_key()` and `rustls_certified_key_build_with_signing_key()`",
       "name": "rustls_certified_key_build",
       "text": "```c\nrustls_result rustls_certified_key_build(const uint8_t *cert_chain,\n                                         size_t cert_chain_len,\n                                         const uint8_t *private_key,\n                                         size_t private_key_len,\n                                         const struct rustls_certified_key **certified_key_out);\n```"
     },
@@ -388,7 +388,7 @@
     },
     {
       "anchor": "rustls-certified-key-free",
-      "comment": "Release the caller's reference to a [`rustls_certified_key`](#rustls-certified-key) previously returned from\n [`rustls_certified_key_build`](#rustls-certified-key-build).\n\n Other objects may still hold internal references to the atomically reference-counted\n Rust object. Regardless, the caller must not use `key` after this function returns.\n\n Calling with NULL is fine. Must not be called twice with the same value.",
+      "comment": "Release the caller's reference to a [`rustls_certified_key`](#rustls-certified-key).\n\n Other objects may still hold internal references to the atomically reference-counted\n Rust object. Regardless, the caller must not use `key` after this function returns.\n\n Calling with NULL is fine. Must not be called twice with the same value.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_certified_key_free",
@@ -470,7 +470,7 @@
       "anchor": "rustls-client-config-builder-new",
       "comment": "Create a [`rustls_client_config_builder`](#rustls-client-config-builder) using the process default crypto provider.\n\n Caller owns the memory and must eventually call [`rustls_client_config_builder_build`](#rustls-client-config-builder-build),\n then free the resulting [`rustls_client_config`](#rustls-client-config).\n\n Alternatively, if an error occurs or, you don't wish to build a config,\n call [`rustls_client_config_builder_free`](#rustls-client-config-builder-free) to free the builder directly.\n\n This uses the process default provider's values for the cipher suites and key\n exchange groups, as well as safe defaults for protocol versions.\n\n This starts out with no trusted roots. The caller must provide a verifier with\n [`rustls_client_config_builder_set_server_verifier`](#rustls-client-config-builder-set-server-verifier) or\n [`rustls_client_config_builder_dangerous_set_certificate_verifier`](#rustls-client-config-builder-dangerous-set-certificate-verifier).",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_client_config_builder_new_custom()` with an explicit crypto provider",
       "name": "rustls_client_config_builder_new",
       "text": "```c\nstruct rustls_client_config_builder *rustls_client_config_builder_new(void);\n```"
     },
@@ -492,7 +492,7 @@
     },
     {
       "anchor": "rustls-client-config-builder-set-server-verifier",
-      "comment": "Configure the server certificate verifier.\n\n For the usual case of verifying servers against a custom set of root\n certificates:\n\n 1. Create a [`rustls_root_cert_store_builder`](#rustls-root-cert-store-builder) with\n    [`rustls_root_cert_store_builder_new`](#rustls-root-cert-store-builder-new).\n 2. Add roots with [`rustls_root_cert_store_builder_add_pem`](#rustls-root-cert-store-builder-add-pem) or\n    [`rustls_root_cert_store_builder_load_roots_from_file`](#rustls-root-cert-store-builder-load-roots-from-file), then call\n    [`rustls_root_cert_store_builder_build`](#rustls-root-cert-store-builder-build).\n 3. Pass the resulting store to\n    [`rustls_web_pki_server_cert_verifier_builder_new`](#rustls-web-pki-server-cert-verifier-builder-new), then call\n    [`rustls_web_pki_server_cert_verifier_builder_build`](#rustls-web-pki-server-cert-verifier-builder-build).\n 4. Pass the resulting verifier to this function.\n\n Alternatively, [`rustls_platform_server_cert_verifier`](#rustls-platform-server-cert-verifier) creates a verifier\n using the platform's certificate facilities and trust store.\n\n This function increases the reference count of `verifier` and does not\n take ownership. The caller must still free its verifier pointer with\n [`rustls_server_cert_verifier_free`](#rustls-server-cert-verifier-free) when it is no longer needed.",
+      "comment": "Configure the server certificate verifier.\n\n For the usual case of verifying servers against a custom set of root\n certificates:\n\n 1. Create a [`rustls_root_cert_store_builder`](#rustls-root-cert-store-builder) with\n    [`rustls_root_cert_store_builder_new`](#rustls-root-cert-store-builder-new).\n 2. Add roots with [`rustls_root_cert_store_builder_add_pem`](#rustls-root-cert-store-builder-add-pem) or\n    [`rustls_root_cert_store_builder_load_roots_from_file`](#rustls-root-cert-store-builder-load-roots-from-file), then call\n    [`rustls_root_cert_store_builder_build`](#rustls-root-cert-store-builder-build).\n 3. Pass the crypto provider and store to\n    [`rustls_web_pki_server_cert_verifier_builder_new_with_provider`](#rustls-web-pki-server-cert-verifier-builder-new-with-provider), then call\n    [`rustls_web_pki_server_cert_verifier_builder_build`](#rustls-web-pki-server-cert-verifier-builder-build).\n 4. Pass the resulting verifier to this function.\n\n Alternatively, [`rustls_platform_server_cert_verifier_try_with_provider`](#rustls-platform-server-cert-verifier-try-with-provider) creates a verifier\n using the platform's certificate facilities and trust store.\n\n This function increases the reference count of `verifier` and does not\n take ownership. The caller must still free its verifier pointer with\n [`rustls_server_cert_verifier_free`](#rustls-server-cert-verifier-free) when it is no longer needed.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_client_config_builder_set_server_verifier",
@@ -828,15 +828,15 @@
     },
     {
       "anchor": "rustls-crypto-provider-builder-new-from-default",
-      "comment": "Constructs a new [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) using the process-wide default crypto\n provider as the base crypto provider to be customized.\n\n When this function returns [`RUSTLS_RESULT_OK`](#rustls-result-ok), a pointer to the\n [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) is written to `builder_out`. It returns\n [`RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER`](#rustls-result-no-default-crypto-provider) if no default provider has been registered.\n\n The caller owns the returned [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) and must free it using\n [`rustls_crypto_provider_builder_free`](#rustls-crypto-provider-builder-free).\n\n On error, `builder_out` is unchanged.\n\n This function is typically used for customizing the default crypto provider for specific\n connections. For example, a typical workflow might be to:\n\n * Either:\n   * Use the default `aws-lc-rs` or `*ring*` provider that rustls-ffi is built with based on\n     the `CRYPTO_PROVIDER` build variable.\n   * Call [`rustls_crypto_provider_builder_new_with_base`](#rustls-crypto-provider-builder-new-with-base) with the desired provider, and\n     then install it as the process default with\n     [`rustls_crypto_provider_builder_build_as_default`](#rustls-crypto-provider-builder-build-as-default).\n * Afterward, as required for customization:\n   * Use [`rustls_crypto_provider_builder_new_from_default`](#rustls-crypto-provider-builder-new-from-default) to get a builder backed by the\n     default crypto provider.\n   * Use [`rustls_crypto_provider_builder_set_cipher_suites`](#rustls-crypto-provider-builder-set-cipher-suites) to customize the supported\n     ciphersuites.\n   * Use [`rustls_crypto_provider_builder_build`](#rustls-crypto-provider-builder-build) to build a customized provider.\n   * Provide that customized provider to client or server configuration builders.",
+      "comment": "Constructs a new [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) using the process-wide default crypto\n provider as the base crypto provider to be customized.\n\n When this function returns [`RUSTLS_RESULT_OK`](#rustls-result-ok), a pointer to the\n [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) is written to `builder_out`. It returns\n [`RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER`](#rustls-result-no-default-crypto-provider) if no provider has been registered and\n the crate features do not select a single built-in provider.\n\n The caller owns the returned [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) and must free it using\n [`rustls_crypto_provider_builder_free`](#rustls-crypto-provider-builder-free).\n\n On error, `builder_out` is unchanged.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_crypto_provider_builder_new_with_base()`",
       "name": "rustls_crypto_provider_builder_new_from_default",
       "text": "```c\nrustls_result rustls_crypto_provider_builder_new_from_default(struct rustls_crypto_provider_builder **builder_out);\n```"
     },
     {
       "anchor": "rustls-crypto-provider-builder-new-with-base",
-      "comment": "Constructs a new [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) using the given [`rustls_crypto_provider`](#rustls-crypto-provider)\n as the base crypto provider to be customized.\n\n The caller owns the returned [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) and must free it using\n [`rustls_crypto_provider_builder_free`](#rustls-crypto-provider-builder-free).\n\n This function does not take ownership of `base`. The builder retains its own\n reference.\n\n This function can be used for setting the default process wide crypto provider,\n or for constructing a custom crypto provider for a specific connection. A typical\n workflow could be to:\n\n * Call [`rustls_crypto_provider_builder_new_with_base`](#rustls-crypto-provider-builder-new-with-base) with a custom provider\n * Install the custom provider as the process-wide default with\n   [`rustls_crypto_provider_builder_build_as_default`](#rustls-crypto-provider-builder-build-as-default).\n\n Or, for per-connection customization:\n\n * Call [`rustls_crypto_provider_builder_new_with_base`](#rustls-crypto-provider-builder-new-with-base) with a custom provider\n * Use [`rustls_crypto_provider_builder_set_cipher_suites`](#rustls-crypto-provider-builder-set-cipher-suites) to customize the supported\n   ciphersuites.\n * Use [`rustls_crypto_provider_builder_build`](#rustls-crypto-provider-builder-build) to build a customized provider.\n * Provide that customized provider to client or server configuration builders.",
+      "comment": "Constructs a new [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) using the given [`rustls_crypto_provider`](#rustls-crypto-provider)\n as the base crypto provider to be customized.\n\n The caller owns the returned [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) and must free it using\n [`rustls_crypto_provider_builder_free`](#rustls-crypto-provider-builder-free).\n\n This function does not take ownership of `base`. The builder retains its own\n reference.\n\n Customize the cipher suites with [`rustls_crypto_provider_builder_set_cipher_suites`](#rustls-crypto-provider-builder-set-cipher-suites),\n then call [`rustls_crypto_provider_builder_build`](#rustls-crypto-provider-builder-build) and pass the resulting provider\n to the config and verifier builders.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_crypto_provider_builder_new_with_base",
@@ -862,7 +862,7 @@
       "anchor": "rustls-crypto-provider-builder-build-as-default",
       "comment": "Builds a [`rustls_crypto_provider`](#rustls-crypto-provider) from the builder and sets it as the\n process-wide default crypto provider.\n\n Afterward, the default provider can be retrieved using [`rustls_crypto_provider_default`](#rustls-crypto-provider-default).\n\n This can only be done once per process, and will return an error if a\n default provider has already been set, or if the builder has already been built.\n\n The [`rustls_crypto_provider_builder`](#rustls-crypto-provider-builder) builder is consumed and should not be used\n for further calls, except to [`rustls_crypto_provider_builder_free`](#rustls-crypto-provider-builder-free). The caller must\n still free the builder after a successful build.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_crypto_provider_builder_build()` and pass the provider explicitly",
       "name": "rustls_crypto_provider_builder_build_as_default",
       "text": "```c\nrustls_result rustls_crypto_provider_builder_build_as_default(struct rustls_crypto_provider_builder *builder);\n```"
     },
@@ -902,7 +902,7 @@
       "anchor": "rustls-crypto-provider-default",
       "comment": "Retrieve a pointer to the process default [`rustls_crypto_provider`](#rustls-crypto-provider).\n\n This may return `NULL` if no process default provider has been set using\n [`rustls_crypto_provider_builder_build_as_default`](#rustls-crypto-provider-builder-build-as-default).\n\n The caller owns the returned [`rustls_crypto_provider`](#rustls-crypto-provider) and must free it with\n [`rustls_crypto_provider_free`](#rustls-crypto-provider-free).",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "construct a crypto provider and pass it explicitly",
       "name": "rustls_crypto_provider_default",
       "text": "```c\nconst struct rustls_crypto_provider *rustls_crypto_provider_default(void);\n```"
     },
@@ -958,7 +958,7 @@
       "anchor": "rustls-default-crypto-provider-ciphersuites-len",
       "comment": "Returns the number of cipher suites the default process-wide crypto provider supports.\n\n Valid indices for [`rustls_default_crypto_provider_ciphersuites_get`](#rustls-default-crypto-provider-ciphersuites-get) range from 0 (inclusive)\n to the returned length (exclusive).\n\n This function will return 0 if no process-wide default [`rustls_crypto_provider`](#rustls-crypto-provider) is available.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_crypto_provider_ciphersuites_len()`",
       "name": "rustls_default_crypto_provider_ciphersuites_len",
       "text": "```c\nsize_t rustls_default_crypto_provider_ciphersuites_len(void);\n```"
     },
@@ -966,7 +966,7 @@
       "anchor": "rustls-default-crypto-provider-ciphersuites-get",
       "comment": "Retrieve a pointer to a supported cipher suite of the default process-wide crypto provider.\n\n This function returns NULL if no process-wide default provider is available or if `index` is\n out of bounds with respect to [`rustls_default_crypto_provider_ciphersuites_len`](#rustls-default-crypto-provider-ciphersuites-len).\n\n The lifetime of the returned [`rustls_supported_ciphersuite`](#rustls-supported-ciphersuite) is static, as the process-wide\n default provider lives for as long as the process. The returned pointer is borrowed and must\n not be freed.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_crypto_provider_ciphersuites_get()`",
       "name": "rustls_default_crypto_provider_ciphersuites_get",
       "text": "```c\nconst struct rustls_supported_ciphersuite *rustls_default_crypto_provider_ciphersuites_get(size_t index);\n```"
     },
@@ -974,9 +974,9 @@
       "anchor": "rustls-default-crypto-provider-random",
       "comment": "Write `len` bytes of cryptographically secure random data to `buff` using the process-wide\n default crypto provider.\n\n `buff` must point to a buffer of at least `len` bytes. The caller maintains ownership\n of the buffer.\n\n Returns [`RUSTLS_RESULT_OK`](#rustls-result-ok) on success, and one of [`RUSTLS_RESULT_NO_DEFAULT_CRYPTO_PROVIDER`](#rustls-result-no-default-crypto-provider)\n or [`RUSTLS_RESULT_GET_RANDOM_FAILED`](#rustls-result-get-random-failed) on failure.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_crypto_provider_random()`",
       "name": "rustls_default_crypto_provider_random",
-      "text": "```c\nrustls_result rustls_default_crypto_provider_random(uint8_t *buff, size_t len);\n```"
+      "text": "```c\nrustls_result rustls_default_crypto_provider_random(uint8_t *buff,\n                                                    size_t len);\n```"
     },
     {
       "anchor": "rustls-signing-key-free",
@@ -1062,7 +1062,7 @@
       "anchor": "rustls-server-config-builder-new",
       "comment": "Create a [`rustls_server_config_builder`](#rustls-server-config-builder) using the process default crypto provider.\n\n Caller owns the memory and must eventually call [`rustls_server_config_builder_build`](#rustls-server-config-builder-build),\n then free the resulting [`rustls_server_config`](#rustls-server-config).\n\n Alternatively, if an error occurs or, you don't wish to build a config, call\n [`rustls_server_config_builder_free`](#rustls-server-config-builder-free) to free the builder directly.\n\n This uses the process default provider's values for the cipher suites and key exchange\n groups, as well as safe defaults for protocol versions.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_server_config_builder_new_custom()` with an explicit crypto provider",
       "name": "rustls_server_config_builder_new",
       "text": "```c\nstruct rustls_server_config_builder *rustls_server_config_builder_new(void);\n```"
     },
@@ -1076,7 +1076,7 @@
     },
     {
       "anchor": "rustls-server-config-builder-set-client-verifier",
-      "comment": "Configure a [`rustls_server_config_builder`](#rustls-server-config-builder) to verify client certificates.\n Client authentication is disabled unless this function is called.\n\n To require client certificates that chain to a custom set of roots:\n\n 1. Create a [`rustls_root_cert_store_builder`](#rustls-root-cert-store-builder) with\n    [`rustls_root_cert_store_builder_new`](#rustls-root-cert-store-builder-new).\n 2. Add roots with [`rustls_root_cert_store_builder_add_pem`](#rustls-root-cert-store-builder-add-pem) or\n    [`rustls_root_cert_store_builder_load_roots_from_file`](#rustls-root-cert-store-builder-load-roots-from-file), then call\n    [`rustls_root_cert_store_builder_build`](#rustls-root-cert-store-builder-build).\n 3. Pass the resulting store to\n    [`rustls_web_pki_client_cert_verifier_builder_new`](#rustls-web-pki-client-cert-verifier-builder-new), then call\n    [`rustls_web_pki_client_cert_verifier_builder_build`](#rustls-web-pki-client-cert-verifier-builder-build).\n 4. Pass the resulting verifier to this function.\n\n This function increases the reference count of `verifier` and does not\n take ownership. The caller must still free its verifier pointer with\n [`rustls_client_cert_verifier_free`](#rustls-client-cert-verifier-free) when it is no longer needed.",
+      "comment": "Configure a [`rustls_server_config_builder`](#rustls-server-config-builder) to verify client certificates.\n Client authentication is disabled unless this function is called.\n\n To require client certificates that chain to a custom set of roots:\n\n 1. Create a [`rustls_root_cert_store_builder`](#rustls-root-cert-store-builder) with\n    [`rustls_root_cert_store_builder_new`](#rustls-root-cert-store-builder-new).\n 2. Add roots with [`rustls_root_cert_store_builder_add_pem`](#rustls-root-cert-store-builder-add-pem) or\n    [`rustls_root_cert_store_builder_load_roots_from_file`](#rustls-root-cert-store-builder-load-roots-from-file), then call\n    [`rustls_root_cert_store_builder_build`](#rustls-root-cert-store-builder-build).\n 3. Pass the crypto provider and store to\n    [`rustls_web_pki_client_cert_verifier_builder_new_with_provider`](#rustls-web-pki-client-cert-verifier-builder-new-with-provider), then call\n    [`rustls_web_pki_client_cert_verifier_builder_build`](#rustls-web-pki-client-cert-verifier-builder-build).\n 4. Pass the resulting verifier to this function.\n\n This function increases the reference count of `verifier` and does not\n take ownership. The caller must still free its verifier pointer with\n [`rustls_client_cert_verifier_free`](#rustls-client-cert-verifier-free) when it is no longer needed.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_server_config_builder_set_client_verifier",
@@ -1140,7 +1140,7 @@
     },
     {
       "anchor": "rustls-server-config-builder-set-certified-keys",
-      "comment": "Provide the configuration a list of certificates where the connection\n will select the first one that is compatible with the client's signature\n verification capabilities.\n\n Servers that want to support both ECDSA and RSA certificates will want\n the ECDSA certificate to go first in the list.\n\n In the usual case, first call [`rustls_certified_key_build`](#rustls-certified-key-build) with the PEM\n certificate chain and private key, then pass the resulting\n [`rustls_certified_key`](#rustls-certified-key) pointer to this function. The builder and built\n configuration keep a reference to each certified key, so the caller may\n call [`rustls_certified_key_free()`](#rustls-certified-key-free) after this function returns. The same\n certified key may also be used in multiple configs.\n\n EXPERIMENTAL: installing a client_hello callback will replace any\n configured certified keys and vice versa.",
+      "comment": "Provide the configuration a list of certificates where the connection\n will select the first one that is compatible with the client's signature\n verification capabilities.\n\n Servers that want to support both ECDSA and RSA certificates will want\n the ECDSA certificate to go first in the list.\n\n Load the private key with [`rustls_crypto_provider_load_key`](#rustls-crypto-provider-load-key) and build a certified\n key with [`rustls_certified_key_build_with_signing_key`](#rustls-certified-key-build-with-signing-key). Pass the resulting\n [`rustls_certified_key`](#rustls-certified-key) pointer to this function. The builder and built\n configuration keep a reference to each certified key, so the caller may\n call [`rustls_certified_key_free()`](#rustls-certified-key-free) after this function returns. The same\n certified key may also be used in multiple configs.\n\n EXPERIMENTAL: installing a client_hello callback will replace any\n configured certified keys and vice versa.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_server_config_builder_set_certified_keys",
@@ -1222,7 +1222,7 @@
       "anchor": "rustls-web-pki-client-cert-verifier-builder-new",
       "comment": "Create a [`rustls_web_pki_client_cert_verifier_builder`](#rustls-web-pki-client-cert-verifier-builder) using the process-wide default\n cryptography provider.\n\n Caller owns the memory and may eventually call [`rustls_web_pki_client_cert_verifier_builder_free`](#rustls-web-pki-client-cert-verifier-builder-free)\n to free it, whether or not [`rustls_web_pki_client_cert_verifier_builder_build`](#rustls-web-pki-client-cert-verifier-builder-build) was called.\n\n Without further modification the builder will produce a client certificate verifier that\n will require a client to present a client certificate that chains to one of the trust anchors\n in the provided [`rustls_root_cert_store`](#rustls-root-cert-store). The root cert store must not be empty.\n\n Revocation checking will not be performed unless\n [`rustls_web_pki_client_cert_verifier_builder_add_crl`](#rustls-web-pki-client-cert-verifier-builder-add-crl) is used to add certificate revocation\n lists (CRLs) to the builder. If CRLs are added, revocation checking will be performed\n for the entire certificate chain unless\n [`rustls_web_pki_client_cert_verifier_only_check_end_entity_revocation`](#rustls-web-pki-client-cert-verifier-only-check-end-entity-revocation) is used. Unknown\n revocation status for certificates considered for revocation status will be treated as\n an error unless [`rustls_web_pki_client_cert_verifier_allow_unknown_revocation_status`](#rustls-web-pki-client-cert-verifier-allow-unknown-revocation-status) is\n used.\n\n Unauthenticated clients will not be permitted unless\n [`rustls_web_pki_client_cert_verifier_builder_allow_unauthenticated`](#rustls-web-pki-client-cert-verifier-builder-allow-unauthenticated) is used.\n\n This does not take ownership of `store`. The builder retains its own\n reference, so the caller may free its root certificate store pointer after\n this function returns.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_web_pki_client_cert_verifier_builder_new_with_provider()`",
       "name": "rustls_web_pki_client_cert_verifier_builder_new",
       "text": "```c\nstruct rustls_web_pki_client_cert_verifier_builder *rustls_web_pki_client_cert_verifier_builder_new(const struct rustls_root_cert_store *store);\n```"
     },
@@ -1292,7 +1292,7 @@
     },
     {
       "anchor": "rustls-web-pki-client-cert-verifier-builder-free",
-      "comment": "Free a [`rustls_web_pki_client_cert_verifier_builder`](#rustls-web-pki-client-cert-verifier-builder) previously returned from\n [`rustls_web_pki_client_cert_verifier_builder_new`](#rustls-web-pki-client-cert-verifier-builder-new).\n\n Calling with NULL is fine. Must not be called twice with the same value.",
+      "comment": "Free a [`rustls_web_pki_client_cert_verifier_builder`](#rustls-web-pki-client-cert-verifier-builder).\n\n Calling with NULL is fine. Must not be called twice with the same value.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_web_pki_client_cert_verifier_builder_free",
@@ -1302,7 +1302,7 @@
       "anchor": "rustls-web-pki-server-cert-verifier-builder-new",
       "comment": "Create a [`rustls_web_pki_server_cert_verifier_builder`](#rustls-web-pki-server-cert-verifier-builder) using the process-wide default\n crypto provider.\n\n Caller owns the memory and may free it with [`rustls_web_pki_server_cert_verifier_builder_free`](#rustls-web-pki-server-cert-verifier-builder-free),\n regardless of whether [`rustls_web_pki_server_cert_verifier_builder_build`](#rustls-web-pki-server-cert-verifier-builder-build) was called.\n\n Without further modification the builder will produce a server certificate verifier that\n will require a server to present a certificate that chains to one of the trust anchors\n in the provided [`rustls_root_cert_store`](#rustls-root-cert-store). The root cert store must not be empty.\n\n Revocation checking will not be performed unless\n [`rustls_web_pki_server_cert_verifier_builder_add_crl`](#rustls-web-pki-server-cert-verifier-builder-add-crl) is used to add certificate revocation\n lists (CRLs) to the builder.  If CRLs are added, revocation checking will be performed\n for the entire certificate chain unless\n [`rustls_web_pki_server_cert_verifier_only_check_end_entity_revocation`](#rustls-web-pki-server-cert-verifier-only-check-end-entity-revocation) is used. Unknown\n revocation status for certificates considered for revocation status will be treated as\n an error unless [`rustls_web_pki_server_cert_verifier_allow_unknown_revocation_status`](#rustls-web-pki-server-cert-verifier-allow-unknown-revocation-status) is\n used.\n\n This does not take ownership of `store`. The builder retains its own\n reference, so the caller may free its root certificate store pointer after\n this function returns.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_web_pki_server_cert_verifier_builder_new_with_provider()`",
       "name": "rustls_web_pki_server_cert_verifier_builder_new",
       "text": "```c\nstruct rustls_web_pki_server_cert_verifier_builder *rustls_web_pki_server_cert_verifier_builder_new(const struct rustls_root_cert_store *store);\n```"
     },
@@ -1356,7 +1356,7 @@
     },
     {
       "anchor": "rustls-web-pki-server-cert-verifier-builder-free",
-      "comment": "Free a [`rustls_web_pki_server_cert_verifier_builder`](#rustls-web-pki-server-cert-verifier-builder) previously returned from\n [`rustls_web_pki_server_cert_verifier_builder_new`](#rustls-web-pki-server-cert-verifier-builder-new).\n\n Calling with NULL is fine. Must not be called twice with the same value.",
+      "comment": "Free a [`rustls_web_pki_server_cert_verifier_builder`](#rustls-web-pki-server-cert-verifier-builder).\n\n Calling with NULL is fine. Must not be called twice with the same value.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_web_pki_server_cert_verifier_builder_free",
@@ -1366,7 +1366,7 @@
       "anchor": "rustls-platform-server-cert-verifier",
       "comment": "Create a verifier that uses the default behavior for the current platform.\n\n This uses [`rustls-platform-verifier`][].\n\n The verifier can be used in several [`rustls_client_config`](#rustls-client-config) instances and must be freed by\n the application using [`rustls_server_cert_verifier_free`](#rustls-server-cert-verifier-free) when no longer needed.\n\n On error, `verifier_out` is unchanged.\n\n [`rustls-platform-verifier`]: https://github.com/rustls/rustls-platform-verifier",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use `rustls_platform_server_cert_verifier_try_with_provider()`",
       "name": "rustls_platform_server_cert_verifier",
       "text": "```c\nrustls_result rustls_platform_server_cert_verifier(struct rustls_server_cert_verifier **verifier_out);\n```"
     },
@@ -1374,7 +1374,7 @@
       "anchor": "rustls-platform-server-cert-verifier-with-provider",
       "comment": "Create a verifier that uses the default behavior for the current platform.\n\n This uses [`rustls-platform-verifier`][] and the specified crypto provider.\n\n The verifier can be used in several [`rustls_client_config`](#rustls-client-config) instances and must be freed by\n the application using [`rustls_server_cert_verifier_free`](#rustls-server-cert-verifier-free) when no longer needed.\n\n If the initialization of `rustls-platform-verifier` fails, this function returns\n `NULL`.\n\n [`rustls-platform-verifier`]: https://github.com/rustls/rustls-platform-verifier",
       "feature": null,
-      "deprecation": "prefer to use rustls_platform_server_cert_verifier_try_with_provider",
+      "deprecation": "prefer to use `rustls_platform_server_cert_verifier_try_with_provider()`",
       "name": "rustls_platform_server_cert_verifier_with_provider",
       "text": "```c\nstruct rustls_server_cert_verifier *rustls_platform_server_cert_verifier_with_provider(const struct rustls_crypto_provider *provider);\n```"
     },
