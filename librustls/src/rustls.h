@@ -1443,6 +1443,7 @@ enum rustls_tls_version rustls_supported_ciphersuite_protocol_version(const stru
  * `rustls_client_config_builder_set_server_verifier` or
  * `rustls_client_config_builder_dangerous_set_certificate_verifier`.
  */
+DEPRECATED_FUNC("use rustls_client_config_builder_new_custom with an explicit crypto provider")
 struct rustls_client_config_builder *rustls_client_config_builder_new(void);
 
 /**
@@ -1524,8 +1525,8 @@ rustls_result rustls_client_config_builder_dangerous_set_certificate_verifier(st
  * 2. Add roots with `rustls_root_cert_store_builder_add_pem` or
  *    `rustls_root_cert_store_builder_load_roots_from_file`, then call
  *    `rustls_root_cert_store_builder_build`.
- * 3. Pass the resulting store to
- *    `rustls_web_pki_server_cert_verifier_builder_new`, then call
+ * 3. Pass the crypto provider and store to
+ *    `rustls_web_pki_server_cert_verifier_builder_new_with_provider`, then call
  *    `rustls_web_pki_server_cert_verifier_builder_build`.
  * 4. Pass the resulting verifier to this function.
  *
@@ -2535,6 +2536,7 @@ struct rustls_str rustls_slice_str_get(const struct rustls_slice_str *input, siz
  * This uses the process default provider's values for the cipher suites and key exchange
  * groups, as well as safe defaults for protocol versions.
  */
+DEPRECATED_FUNC("use rustls_server_config_builder_new_custom with an explicit crypto provider")
 struct rustls_server_config_builder *rustls_server_config_builder_new(void);
 
 /**
@@ -2581,8 +2583,8 @@ rustls_result rustls_server_config_builder_new_custom(const struct rustls_crypto
  * 2. Add roots with `rustls_root_cert_store_builder_add_pem` or
  *    `rustls_root_cert_store_builder_load_roots_from_file`, then call
  *    `rustls_root_cert_store_builder_build`.
- * 3. Pass the resulting store to
- *    `rustls_web_pki_client_cert_verifier_builder_new`, then call
+ * 3. Pass the crypto provider and store to
+ *    `rustls_web_pki_client_cert_verifier_builder_new_with_provider`, then call
  *    `rustls_web_pki_client_cert_verifier_builder_build`.
  * 4. Pass the resulting verifier to this function.
  *
@@ -2901,6 +2903,7 @@ void rustls_client_cert_verifier_free(struct rustls_client_cert_verifier *verifi
  * reference, so the caller may free its root certificate store pointer after
  * this function returns.
  */
+DEPRECATED_FUNC("use rustls_web_pki_client_cert_verifier_builder_new_with_provider")
 struct rustls_web_pki_client_cert_verifier_builder *rustls_web_pki_client_cert_verifier_builder_new(const struct rustls_root_cert_store *store);
 
 /**
@@ -3008,8 +3011,7 @@ rustls_result rustls_web_pki_client_cert_verifier_builder_build(struct rustls_we
                                                                 struct rustls_client_cert_verifier **verifier_out);
 
 /**
- * Free a `rustls_web_pki_client_cert_verifier_builder` previously returned from
- * `rustls_web_pki_client_cert_verifier_builder_new`.
+ * Free a `rustls_web_pki_client_cert_verifier_builder`.
  *
  * Calling with NULL is fine. Must not be called twice with the same value.
  */
@@ -3039,6 +3041,7 @@ void rustls_web_pki_client_cert_verifier_builder_free(struct rustls_web_pki_clie
  * reference, so the caller may free its root certificate store pointer after
  * this function returns.
  */
+DEPRECATED_FUNC("use rustls_web_pki_server_cert_verifier_builder_new_with_provider")
 struct rustls_web_pki_server_cert_verifier_builder *rustls_web_pki_server_cert_verifier_builder_new(const struct rustls_root_cert_store *store);
 
 /**
@@ -3122,8 +3125,7 @@ rustls_result rustls_web_pki_server_cert_verifier_builder_build(struct rustls_we
                                                                 struct rustls_server_cert_verifier **verifier_out);
 
 /**
- * Free a `rustls_web_pki_server_cert_verifier_builder` previously returned from
- * `rustls_web_pki_server_cert_verifier_builder_new`.
+ * Free a `rustls_web_pki_server_cert_verifier_builder`.
  *
  * Calling with NULL is fine. Must not be called twice with the same value.
  */

@@ -544,6 +544,7 @@ impl rustls_accepted_alert {
 }
 
 #[cfg(all(test, any(feature = "ring", feature = "aws-lc-rs")))]
+#[expect(deprecated, reason = "exercise the implicit-provider constructors")]
 mod tests {
     use std::cmp::min;
     use std::collections::VecDeque;

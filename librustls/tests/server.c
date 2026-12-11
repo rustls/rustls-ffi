@@ -262,7 +262,7 @@ main(const int argc, const char **argv)
   int ret = 1;
   int sockfd = 0;
 
-  const rustls_crypto_provider *custom_provider = NULL;
+  const rustls_crypto_provider *provider = NULL;
   rustls_server_config_builder *config_builder = NULL;
   const rustls_server_config *server_config = NULL;
   rustls_connection *rconn = NULL;
@@ -299,27 +299,16 @@ main(const int argc, const char **argv)
   const char *certfile = argv[1];
   const char *keyfile = argv[2];
 
-  const char *custom_ciphersuite_name = getenv("RUSTLS_CIPHERSUITE");
-  if(custom_ciphersuite_name != NULL) {
-    custom_provider =
-      default_provider_with_custom_ciphersuite(custom_ciphersuite_name);
-    if(custom_provider == NULL) {
-      goto cleanup;
-    }
-    printf("customized to use ciphersuite: %s\n", custom_ciphersuite_name);
-
-    const rustls_result rr =
-      rustls_server_config_builder_new_custom(custom_provider,
-                                              default_tls_versions,
-                                              default_tls_versions_len,
-                                              &config_builder);
-    if(rr != RUSTLS_RESULT_OK) {
-      print_error("creating client config builder", rr);
-      goto cleanup;
-    }
+  provider = new_crypto_provider(getenv("RUSTLS_CIPHERSUITE"));
+  if(provider == NULL) {
+    goto cleanup;
   }
-  else {
-    config_builder = rustls_server_config_builder_new();
+
+  const rustls_result builder_result = rustls_server_config_builder_new_custom(
+    provider, default_tls_versions, default_tls_versions_len, &config_builder);
+  if(builder_result != RUSTLS_RESULT_OK) {
+    print_error("creating server config builder", builder_result);
+    goto cleanup;
   }
 
   certified_key = load_cert_and_key(certfile, keyfile);
@@ -355,7 +344,8 @@ main(const int argc, const char **argv)
       goto cleanup;
     }
     client_cert_verifier_builder =
-      rustls_web_pki_client_cert_verifier_builder_new(client_cert_root_store);
+      rustls_web_pki_client_cert_verifier_builder_new_with_provider(
+        provider, client_cert_root_store);
 
     if(auth_crl) {
       size_t crlbuf_len;
@@ -506,7 +496,7 @@ cleanup:
   rustls_client_cert_verifier_free(client_cert_verifier);
   rustls_server_config_free(server_config);
   rustls_connection_free(rconn);
-  rustls_crypto_provider_free(custom_provider);
+  rustls_crypto_provider_free(provider);
   if(sockfd > 0) {
     close(sockfd);
   }

@@ -245,7 +245,7 @@ new_tls_config(const demo_client_options *opts)
   }
 
   // Initialize things we may need to clean up.
-  const rustls_crypto_provider *custom_provider = NULL;
+  const rustls_crypto_provider *provider = NULL;
   rustls_client_config_builder *config_builder = NULL;
   rustls_web_pki_server_cert_verifier_builder *server_cert_verifier_builder =
     NULL;
@@ -253,35 +253,29 @@ new_tls_config(const demo_client_options *opts)
   rustls_root_cert_store_builder *server_cert_root_store_builder = NULL;
   const rustls_root_cert_store *server_cert_root_store = NULL;
 
-  // First, construct the client config builder. If the user has requested
-  // a custom ciphersuite, we first build a custom crypto provider that
-  // has only that suite, and then build the config builder with that.
-  if(opts->custom_ciphersuite_name != NULL) {
-    custom_provider =
-      default_provider_with_custom_ciphersuite(opts->custom_ciphersuite_name);
-    if(custom_provider == NULL) {
-      goto cleanup;
-    }
-    LOG("customized to use ciphersuite: %s", opts->custom_ciphersuite_name);
-
-    const rustls_result rr =
-      rustls_client_config_builder_new_custom(custom_provider,
-                                              default_tls_versions,
-                                              default_tls_versions_len,
-                                              &config_builder);
-    if(rr != RUSTLS_RESULT_OK) {
-      print_error("creating custom client config builder", rr);
-      goto cleanup;
-    }
+  provider = new_crypto_provider(opts->custom_ciphersuite_name);
+  if(provider == NULL) {
+    goto cleanup;
   }
-  else {
-    config_builder = rustls_client_config_builder_new();
+
+  // ECH requires TLS 1.3.
+  const uint16_t tls13 = RUSTLS_TLS_VERSION_TLSV1_3;
+  const bool ech = opts->use_ech_grease || opts->use_ech_config_list_files;
+  const rustls_result builder_result = rustls_client_config_builder_new_custom(
+    provider,
+    ech ? &tls13 : default_tls_versions,
+    ech ? 1 : default_tls_versions_len,
+    &config_builder);
+  if(builder_result != RUSTLS_RESULT_OK) {
+    print_error("creating client config builder", builder_result);
+    goto cleanup;
   }
 
   // Then configure a verifier for the client config builder.
   if(opts->use_platform_verifier) {
     const rustls_result rr =
-      rustls_platform_server_cert_verifier(&server_cert_verifier);
+      rustls_platform_server_cert_verifier_try_with_provider(
+        provider, &server_cert_verifier);
     if(rr != RUSTLS_RESULT_OK) {
       print_error("failed to construct platform verifier", rr);
       goto cleanup;
@@ -303,7 +297,8 @@ new_tls_config(const demo_client_options *opts)
       goto cleanup;
     }
     server_cert_verifier_builder =
-      rustls_web_pki_server_cert_verifier_builder_new(server_cert_root_store);
+      rustls_web_pki_server_cert_verifier_builder_new_with_provider(
+        provider, server_cert_root_store);
 
     rr = rustls_web_pki_server_cert_verifier_builder_build(
       server_cert_verifier_builder, &server_cert_verifier);
@@ -481,7 +476,7 @@ cleanup:
   rustls_web_pki_server_cert_verifier_builder_free(
     server_cert_verifier_builder);
   rustls_server_cert_verifier_free(server_cert_verifier);
-  rustls_crypto_provider_free(custom_provider);
+  rustls_crypto_provider_free(provider);
   rustls_client_config_builder_free(config_builder);
   return result;
 }

@@ -115,7 +115,7 @@ demo_result read_file(const char *filename, char *buf, size_t buflen,
 const rustls_certified_key *load_cert_and_key(const char *certfile,
                                               const char *keyfile);
 
-const rustls_crypto_provider *default_provider_with_custom_ciphersuite(
+const rustls_crypto_provider *new_crypto_provider(
   const char *custom_ciphersuite_name);
 
 void stderr_key_log_cb(rustls_str label, const unsigned char *client_random,
