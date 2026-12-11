@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.15.8 (2026-12-05)
+
+This release updates `rustls` to 0.23.49.
+
+### Changes
+
+The `prefer-post-quantum` cargo feature no longer has any effect. The `X25519MLKEM768` key
+exchange is offered with all `aws-lc-rs` provider builds. Previously this feature was enabled
+by default, but easily lost with `default-features=false`. That feature remains for compatibility,
+but now has no effect beyond enabling `aws-lc-rs`.
+
+With the default `aws-lc-rs` provider, TLS 1.3 clients now send initial key shares for
+`X25519MLKEM768` and P-384. TLS 1.3 servers now prioritize mutually supported
+post-quantum groups, followed by stronger classical groups.
+
+### Deprecations
+
+The `ring` cryptography provider is deprecated because it lacks post-quantum support.
+`rustls_ring_crypto_provider()` now produces a provider-specific deprecation warning.
+Builds that select `ring` through Cargo features alone do not receive that warning.
+
+Four constructors that implicitly select the process-default crypto provider are deprecated.
+Each replacement accepts an explicit provider.
+
+| Deprecated constructor | Replacement |
+| --- | --- |
+| `rustls_client_config_builder_new` | `rustls_client_config_builder_new_custom` |
+| `rustls_server_config_builder_new` | `rustls_server_config_builder_new_custom` |
+| `rustls_web_pki_client_cert_verifier_builder_new` | `rustls_web_pki_client_cert_verifier_builder_new_with_provider` |
+| `rustls_web_pki_server_cert_verifier_builder_new` | `rustls_web_pki_server_cert_verifier_builder_new_with_provider` |
+
 ## 0.15.7 (2026-10-26)
 
 This is a minor release, fixing one security issue and improving API

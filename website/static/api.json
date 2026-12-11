@@ -470,7 +470,7 @@
       "anchor": "rustls-client-config-builder-new",
       "comment": "Create a [`rustls_client_config_builder`](#rustls-client-config-builder) using the process default crypto provider.\n\n Caller owns the memory and must eventually call [`rustls_client_config_builder_build`](#rustls-client-config-builder-build),\n then free the resulting [`rustls_client_config`](#rustls-client-config).\n\n Alternatively, if an error occurs or, you don't wish to build a config,\n call [`rustls_client_config_builder_free`](#rustls-client-config-builder-free) to free the builder directly.\n\n This uses the process default provider's values for the cipher suites and key\n exchange groups, as well as safe defaults for protocol versions.\n\n This starts out with no trusted roots. The caller must provide a verifier with\n [`rustls_client_config_builder_set_server_verifier`](#rustls-client-config-builder-set-server-verifier) or\n [`rustls_client_config_builder_dangerous_set_certificate_verifier`](#rustls-client-config-builder-dangerous-set-certificate-verifier).",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use rustls_client_config_builder_new_custom with an explicit crypto provider",
       "name": "rustls_client_config_builder_new",
       "text": "```c\nstruct rustls_client_config_builder *rustls_client_config_builder_new(void);\n```"
     },
@@ -492,7 +492,7 @@
     },
     {
       "anchor": "rustls-client-config-builder-set-server-verifier",
-      "comment": "Configure the server certificate verifier.\n\n For the usual case of verifying servers against a custom set of root\n certificates:\n\n 1. Create a [`rustls_root_cert_store_builder`](#rustls-root-cert-store-builder) with\n    [`rustls_root_cert_store_builder_new`](#rustls-root-cert-store-builder-new).\n 2. Add roots with [`rustls_root_cert_store_builder_add_pem`](#rustls-root-cert-store-builder-add-pem) or\n    [`rustls_root_cert_store_builder_load_roots_from_file`](#rustls-root-cert-store-builder-load-roots-from-file), then call\n    [`rustls_root_cert_store_builder_build`](#rustls-root-cert-store-builder-build).\n 3. Pass the resulting store to\n    [`rustls_web_pki_server_cert_verifier_builder_new`](#rustls-web-pki-server-cert-verifier-builder-new), then call\n    [`rustls_web_pki_server_cert_verifier_builder_build`](#rustls-web-pki-server-cert-verifier-builder-build).\n 4. Pass the resulting verifier to this function.\n\n Alternatively, [`rustls_platform_server_cert_verifier`](#rustls-platform-server-cert-verifier) creates a verifier\n using the platform's certificate facilities and trust store.\n\n This function increases the reference count of `verifier` and does not\n take ownership. The caller must still free its verifier pointer with\n [`rustls_server_cert_verifier_free`](#rustls-server-cert-verifier-free) when it is no longer needed.",
+      "comment": "Configure the server certificate verifier.\n\n For the usual case of verifying servers against a custom set of root\n certificates:\n\n 1. Create a [`rustls_root_cert_store_builder`](#rustls-root-cert-store-builder) with\n    [`rustls_root_cert_store_builder_new`](#rustls-root-cert-store-builder-new).\n 2. Add roots with [`rustls_root_cert_store_builder_add_pem`](#rustls-root-cert-store-builder-add-pem) or\n    [`rustls_root_cert_store_builder_load_roots_from_file`](#rustls-root-cert-store-builder-load-roots-from-file), then call\n    [`rustls_root_cert_store_builder_build`](#rustls-root-cert-store-builder-build).\n 3. Pass the crypto provider and store to\n    [`rustls_web_pki_server_cert_verifier_builder_new_with_provider`](#rustls-web-pki-server-cert-verifier-builder-new-with-provider), then call\n    [`rustls_web_pki_server_cert_verifier_builder_build`](#rustls-web-pki-server-cert-verifier-builder-build).\n 4. Pass the resulting verifier to this function.\n\n Alternatively, [`rustls_platform_server_cert_verifier`](#rustls-platform-server-cert-verifier) creates a verifier\n using the platform's certificate facilities and trust store.\n\n This function increases the reference count of `verifier` and does not\n take ownership. The caller must still free its verifier pointer with\n [`rustls_server_cert_verifier_free`](#rustls-server-cert-verifier-free) when it is no longer needed.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_client_config_builder_set_server_verifier",
@@ -878,7 +878,7 @@
       "anchor": "rustls-ring-crypto-provider",
       "comment": "Return the [`rustls_crypto_provider`](#rustls-crypto-provider) backed by the `*ring*` cryptography library.\n\n The caller owns the returned [`rustls_crypto_provider`](#rustls-crypto-provider) and must free it using\n [`rustls_crypto_provider_free`](#rustls-crypto-provider-free).",
       "feature": "ring",
-      "deprecation": null,
+      "deprecation": "no support for post-quantum algorithms",
       "name": "rustls_ring_crypto_provider",
       "text": "```c\nconst struct rustls_crypto_provider *rustls_ring_crypto_provider(void);\n```"
     },
@@ -1062,7 +1062,7 @@
       "anchor": "rustls-server-config-builder-new",
       "comment": "Create a [`rustls_server_config_builder`](#rustls-server-config-builder) using the process default crypto provider.\n\n Caller owns the memory and must eventually call [`rustls_server_config_builder_build`](#rustls-server-config-builder-build),\n then free the resulting [`rustls_server_config`](#rustls-server-config).\n\n Alternatively, if an error occurs or, you don't wish to build a config, call\n [`rustls_server_config_builder_free`](#rustls-server-config-builder-free) to free the builder directly.\n\n This uses the process default provider's values for the cipher suites and key exchange\n groups, as well as safe defaults for protocol versions.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use rustls_server_config_builder_new_custom with an explicit crypto provider",
       "name": "rustls_server_config_builder_new",
       "text": "```c\nstruct rustls_server_config_builder *rustls_server_config_builder_new(void);\n```"
     },
@@ -1076,7 +1076,7 @@
     },
     {
       "anchor": "rustls-server-config-builder-set-client-verifier",
-      "comment": "Configure a [`rustls_server_config_builder`](#rustls-server-config-builder) to verify client certificates.\n Client authentication is disabled unless this function is called.\n\n To require client certificates that chain to a custom set of roots:\n\n 1. Create a [`rustls_root_cert_store_builder`](#rustls-root-cert-store-builder) with\n    [`rustls_root_cert_store_builder_new`](#rustls-root-cert-store-builder-new).\n 2. Add roots with [`rustls_root_cert_store_builder_add_pem`](#rustls-root-cert-store-builder-add-pem) or\n    [`rustls_root_cert_store_builder_load_roots_from_file`](#rustls-root-cert-store-builder-load-roots-from-file), then call\n    [`rustls_root_cert_store_builder_build`](#rustls-root-cert-store-builder-build).\n 3. Pass the resulting store to\n    [`rustls_web_pki_client_cert_verifier_builder_new`](#rustls-web-pki-client-cert-verifier-builder-new), then call\n    [`rustls_web_pki_client_cert_verifier_builder_build`](#rustls-web-pki-client-cert-verifier-builder-build).\n 4. Pass the resulting verifier to this function.\n\n This function increases the reference count of `verifier` and does not\n take ownership. The caller must still free its verifier pointer with\n [`rustls_client_cert_verifier_free`](#rustls-client-cert-verifier-free) when it is no longer needed.",
+      "comment": "Configure a [`rustls_server_config_builder`](#rustls-server-config-builder) to verify client certificates.\n Client authentication is disabled unless this function is called.\n\n To require client certificates that chain to a custom set of roots:\n\n 1. Create a [`rustls_root_cert_store_builder`](#rustls-root-cert-store-builder) with\n    [`rustls_root_cert_store_builder_new`](#rustls-root-cert-store-builder-new).\n 2. Add roots with [`rustls_root_cert_store_builder_add_pem`](#rustls-root-cert-store-builder-add-pem) or\n    [`rustls_root_cert_store_builder_load_roots_from_file`](#rustls-root-cert-store-builder-load-roots-from-file), then call\n    [`rustls_root_cert_store_builder_build`](#rustls-root-cert-store-builder-build).\n 3. Pass the crypto provider and store to\n    [`rustls_web_pki_client_cert_verifier_builder_new_with_provider`](#rustls-web-pki-client-cert-verifier-builder-new-with-provider), then call\n    [`rustls_web_pki_client_cert_verifier_builder_build`](#rustls-web-pki-client-cert-verifier-builder-build).\n 4. Pass the resulting verifier to this function.\n\n This function increases the reference count of `verifier` and does not\n take ownership. The caller must still free its verifier pointer with\n [`rustls_client_cert_verifier_free`](#rustls-client-cert-verifier-free) when it is no longer needed.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_server_config_builder_set_client_verifier",
@@ -1222,7 +1222,7 @@
       "anchor": "rustls-web-pki-client-cert-verifier-builder-new",
       "comment": "Create a [`rustls_web_pki_client_cert_verifier_builder`](#rustls-web-pki-client-cert-verifier-builder) using the process-wide default\n cryptography provider.\n\n Caller owns the memory and may eventually call [`rustls_web_pki_client_cert_verifier_builder_free`](#rustls-web-pki-client-cert-verifier-builder-free)\n to free it, whether or not [`rustls_web_pki_client_cert_verifier_builder_build`](#rustls-web-pki-client-cert-verifier-builder-build) was called.\n\n Without further modification the builder will produce a client certificate verifier that\n will require a client to present a client certificate that chains to one of the trust anchors\n in the provided [`rustls_root_cert_store`](#rustls-root-cert-store). The root cert store must not be empty.\n\n Revocation checking will not be performed unless\n [`rustls_web_pki_client_cert_verifier_builder_add_crl`](#rustls-web-pki-client-cert-verifier-builder-add-crl) is used to add certificate revocation\n lists (CRLs) to the builder. If CRLs are added, revocation checking will be performed\n for the entire certificate chain unless\n [`rustls_web_pki_client_cert_verifier_only_check_end_entity_revocation`](#rustls-web-pki-client-cert-verifier-only-check-end-entity-revocation) is used. Unknown\n revocation status for certificates considered for revocation status will be treated as\n an error unless [`rustls_web_pki_client_cert_verifier_allow_unknown_revocation_status`](#rustls-web-pki-client-cert-verifier-allow-unknown-revocation-status) is\n used.\n\n Unauthenticated clients will not be permitted unless\n [`rustls_web_pki_client_cert_verifier_builder_allow_unauthenticated`](#rustls-web-pki-client-cert-verifier-builder-allow-unauthenticated) is used.\n\n This does not take ownership of `store`. The builder retains its own\n reference, so the caller may free its root certificate store pointer after\n this function returns.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use rustls_web_pki_client_cert_verifier_builder_new_with_provider",
       "name": "rustls_web_pki_client_cert_verifier_builder_new",
       "text": "```c\nstruct rustls_web_pki_client_cert_verifier_builder *rustls_web_pki_client_cert_verifier_builder_new(const struct rustls_root_cert_store *store);\n```"
     },
@@ -1292,7 +1292,7 @@
     },
     {
       "anchor": "rustls-web-pki-client-cert-verifier-builder-free",
-      "comment": "Free a [`rustls_web_pki_client_cert_verifier_builder`](#rustls-web-pki-client-cert-verifier-builder) previously returned from\n [`rustls_web_pki_client_cert_verifier_builder_new`](#rustls-web-pki-client-cert-verifier-builder-new).\n\n Calling with NULL is fine. Must not be called twice with the same value.",
+      "comment": "Free a [`rustls_web_pki_client_cert_verifier_builder`](#rustls-web-pki-client-cert-verifier-builder).\n\n Calling with NULL is fine. Must not be called twice with the same value.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_web_pki_client_cert_verifier_builder_free",
@@ -1302,7 +1302,7 @@
       "anchor": "rustls-web-pki-server-cert-verifier-builder-new",
       "comment": "Create a [`rustls_web_pki_server_cert_verifier_builder`](#rustls-web-pki-server-cert-verifier-builder) using the process-wide default\n crypto provider.\n\n Caller owns the memory and may free it with [`rustls_web_pki_server_cert_verifier_builder_free`](#rustls-web-pki-server-cert-verifier-builder-free),\n regardless of whether [`rustls_web_pki_server_cert_verifier_builder_build`](#rustls-web-pki-server-cert-verifier-builder-build) was called.\n\n Without further modification the builder will produce a server certificate verifier that\n will require a server to present a certificate that chains to one of the trust anchors\n in the provided [`rustls_root_cert_store`](#rustls-root-cert-store). The root cert store must not be empty.\n\n Revocation checking will not be performed unless\n [`rustls_web_pki_server_cert_verifier_builder_add_crl`](#rustls-web-pki-server-cert-verifier-builder-add-crl) is used to add certificate revocation\n lists (CRLs) to the builder.  If CRLs are added, revocation checking will be performed\n for the entire certificate chain unless\n [`rustls_web_pki_server_cert_verifier_only_check_end_entity_revocation`](#rustls-web-pki-server-cert-verifier-only-check-end-entity-revocation) is used. Unknown\n revocation status for certificates considered for revocation status will be treated as\n an error unless [`rustls_web_pki_server_cert_verifier_allow_unknown_revocation_status`](#rustls-web-pki-server-cert-verifier-allow-unknown-revocation-status) is\n used.\n\n This does not take ownership of `store`. The builder retains its own\n reference, so the caller may free its root certificate store pointer after\n this function returns.",
       "feature": null,
-      "deprecation": null,
+      "deprecation": "use rustls_web_pki_server_cert_verifier_builder_new_with_provider",
       "name": "rustls_web_pki_server_cert_verifier_builder_new",
       "text": "```c\nstruct rustls_web_pki_server_cert_verifier_builder *rustls_web_pki_server_cert_verifier_builder_new(const struct rustls_root_cert_store *store);\n```"
     },
@@ -1356,7 +1356,7 @@
     },
     {
       "anchor": "rustls-web-pki-server-cert-verifier-builder-free",
-      "comment": "Free a [`rustls_web_pki_server_cert_verifier_builder`](#rustls-web-pki-server-cert-verifier-builder) previously returned from\n [`rustls_web_pki_server_cert_verifier_builder_new`](#rustls-web-pki-server-cert-verifier-builder-new).\n\n Calling with NULL is fine. Must not be called twice with the same value.",
+      "comment": "Free a [`rustls_web_pki_server_cert_verifier_builder`](#rustls-web-pki-server-cert-verifier-builder).\n\n Calling with NULL is fine. Must not be called twice with the same value.",
       "feature": null,
       "deprecation": null,
       "name": "rustls_web_pki_server_cert_verifier_builder_free",

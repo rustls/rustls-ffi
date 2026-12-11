@@ -93,6 +93,10 @@ impl rustls_server_config_builder {
     ///
     /// This uses the process default provider's values for the cipher suites and key exchange
     /// groups, as well as safe defaults for protocol versions.
+    #[deprecated(
+        since = "0.15.8",
+        note = "use rustls_server_config_builder_new_custom with an explicit crypto provider"
+    )]
     #[no_mangle]
     pub extern "C" fn rustls_server_config_builder_new() -> *mut rustls_server_config_builder {
         ffi_panic_boundary! {
@@ -186,8 +190,8 @@ impl rustls_server_config_builder {
     /// 2. Add roots with `rustls_root_cert_store_builder_add_pem` or
     ///    `rustls_root_cert_store_builder_load_roots_from_file`, then call
     ///    `rustls_root_cert_store_builder_build`.
-    /// 3. Pass the resulting store to
-    ///    `rustls_web_pki_client_cert_verifier_builder_new`, then call
+    /// 3. Pass the crypto provider and store to
+    ///    `rustls_web_pki_client_cert_verifier_builder_new_with_provider`, then call
     ///    `rustls_web_pki_client_cert_verifier_builder_build`.
     /// 4. Pass the resulting verifier to this function.
     ///
@@ -867,6 +871,7 @@ impl rustls_server_config_builder {
 }
 
 #[cfg(all(test, any(feature = "ring", feature = "aws-lc-rs")))]
+#[expect(deprecated, reason = "exercise the implicit-provider constructors")]
 mod tests {
     use std::ptr::{null, null_mut};
 

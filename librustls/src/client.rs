@@ -117,6 +117,10 @@ impl rustls_client_config_builder {
     /// This starts out with no trusted roots. The caller must provide a verifier with
     /// `rustls_client_config_builder_set_server_verifier` or
     /// `rustls_client_config_builder_dangerous_set_certificate_verifier`.
+    #[deprecated(
+        since = "0.15.8",
+        note = "use rustls_client_config_builder_new_custom with an explicit crypto provider"
+    )]
     #[no_mangle]
     pub extern "C" fn rustls_client_config_builder_new() -> *mut rustls_client_config_builder {
         ffi_panic_boundary! {
@@ -248,8 +252,8 @@ impl rustls_client_config_builder {
     /// 2. Add roots with `rustls_root_cert_store_builder_add_pem` or
     ///    `rustls_root_cert_store_builder_load_roots_from_file`, then call
     ///    `rustls_root_cert_store_builder_build`.
-    /// 3. Pass the resulting store to
-    ///    `rustls_web_pki_server_cert_verifier_builder_new`, then call
+    /// 3. Pass the crypto provider and store to
+    ///    `rustls_web_pki_server_cert_verifier_builder_new_with_provider`, then call
     ///    `rustls_web_pki_server_cert_verifier_builder_build`.
     /// 4. Pass the resulting verifier to this function.
     ///
@@ -976,6 +980,7 @@ impl rustls_client_config {
 }
 
 #[cfg(all(test, any(feature = "ring", feature = "aws-lc-rs")))]
+#[expect(deprecated, reason = "exercise the implicit-provider constructors")]
 mod tests {
     use std::ptr::{null, null_mut};
 
